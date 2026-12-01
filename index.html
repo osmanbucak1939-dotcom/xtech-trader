@@ -656,6 +656,13 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .wallet-copy-btn:hover { border-color:var(--accent); color:var(--accent); }
 
 .wallet-amount-row { display:flex; gap:8px; margin-bottom:10px; }
+.wd-cur { display:flex; flex-shrink:0; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.wd-cur button { background:var(--panel2); border:0; color:var(--muted); padding:8px 12px; font-family:var(--sans); font-size:12px; font-weight:700; cursor:pointer; }
+.wd-cur button + button { border-left:1px solid var(--border); }
+.wd-cur button.on { background:var(--accent); color:#fff; }
+.wd-cur.need { border-color:var(--sell); box-shadow:0 0 0 2px rgba(239,83,80,.25); }
+.wd-conv { font-family:var(--sans); font-size:11px; color:var(--muted); margin:-4px 0 10px; line-height:1.5; }
+.wd-conv b { color:var(--text); }
 .wallet-amount-input { flex:1; background:var(--bg); border:1px solid var(--border2); border-radius:6px; padding:8px 10px; color:var(--text); font-family:var(--mono); font-size:13px; outline:none; transition:border-color .15s; }
 .wallet-amount-input:focus { border-color:var(--accent); }
 .wallet-currency-badge { background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-family:var(--sans); font-size:12px; font-weight:700; color:var(--accent); }
@@ -2934,13 +2941,18 @@ function _txClearPasswordChangedSession() {
         <input class="wallet-amount-input" id="withdrawAddress" placeholder="IBAN / Cüzdan Adresi" data-lang-ph="ibanPlaceholder" style="width:100%;margin-bottom:10px">
         <div style="font-family:var(--sans);font-size:11px;color:var(--muted);margin-bottom:6px" data-lang="amount">MİKTAR</div>
         <div class="wallet-amount-row">
-          <input class="wallet-amount-input" id="withdrawAmount" type="number" placeholder="0.00" min="0" step="any">
+          <input class="wallet-amount-input" id="withdrawAmount" type="number" placeholder="0.00" min="0" step="any" oninput="_wdRefresh()">
           <div class="wallet-currency-badge" id="withdrawCurrency">USD</div>
+          <div class="wd-cur" id="withdrawCurSel" style="display:none">
+            <button type="button" data-c="USD" onclick="_wdSetCur('USD')">USD $</button>
+            <button type="button" data-c="TRY" onclick="_wdSetCur('TRY')">TRY ₺</button>
+          </div>
         </div>
+        <div class="wd-conv" id="withdrawConv"></div>
         <div class="wallet-quick-btns" id="withdrawQuickBtns">
-          <div class="wallet-quick" onclick="setWithdrawAmt(100)">100</div>
-          <div class="wallet-quick" onclick="setWithdrawAmt(500)">500</div>
-          <div class="wallet-quick" onclick="setWithdrawAmt(1000)">1.000</div>
+          <div class="wallet-quick" data-i="0" onclick="setWithdrawAmt(0)">100</div>
+          <div class="wallet-quick" data-i="1" onclick="setWithdrawAmt(1)">500</div>
+          <div class="wallet-quick" data-i="2" onclick="setWithdrawAmt(2)">1.000</div>
           <div class="wallet-quick" onclick="setWithdrawAmt('all')" data-lang="allAmount">Tümü</div>
         </div>
         <div class="wallet-note" id="withdrawNote"></div>
@@ -7351,85 +7363,150 @@ function _depRcptLaterPicked(inp){
   });
 }
 
+// 2026-12-01: ÇEKİM — para birimi (USD/TRY) müşteri seçer, en az 50 USD karşılığı.
+// Banka yöntemleri çekimde tek "Banka Havalesi / EFT" olarak görünür (yatırım bankası adı görünmez).
+var TX_MIN_WITHDRAW_USD = 50;
+var _wdCur = null, _wdMethods = [];
+var TX_WD_BANK = { id:'__wd_bank', name:'Banka Havalesi / EFT', type:'bank', currency:'TRY', active:true };
+function _wdRate(){
+  var p = (typeof prices!=='undefined' && prices) ? prices['USDTRY'] : null;
+  var r = p ? (parseFloat(p.price || p.bid || p.mid) || 0) : 0;
+  return (r > 0 && !p._seed) ? r : 0;
+}
+function _wdCurOf(){
+  var m = selectedWithdrawMethod; if(!m) return null;
+  return m.type==='bank' ? _wdCur : (m.currency || 'USD');
+}
+function _wdPx(s){ var p = prices && prices[s]; var v = p ? (parseFloat(p.price || p.bid) || 0) : 0; return v > 0 ? v : 0; }
+function _wdToUsd(a, c){
+  if(!c || c==='USD' || c==='USDT' || c==='USDC') return a;
+  if(c==='TRY'){ var r=_wdRate(); return r>0 ? a/r : NaN; }
+  var v = _wdPx(c+'USDT') || _wdPx(c+'USD'); if(v) return a*v;
+  var iv = _wdPx('USD'+c); return iv ? a/iv : NaN;
+}
+function _wdFromUsd(u, c){ var one = _wdToUsd(1, c); return (one > 0) ? u/one : NaN; }
+function _wdSym(c){ return c==='USD'?'$':c==='TRY'?'₺':c==='EUR'?'€':c==='GBP'?'£':(c?c+' ':''); }
+function _wdFmt(v, c){ return _wdSym(c) + (Math.round(v*100)/100).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+function _wdSetCur(c){
+  _wdCur = c;
+  var w = document.getElementById('withdrawCurSel');
+  if(w){ w.classList.remove('need'); w.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.c===c); }); }
+  var inp = document.getElementById('withdrawAmount'); if(inp) inp.value = '';
+  _wdRefresh();
+}
+function _wdQuickVals(c){ return c==='TRY' ? [5000,10000,25000] : [100,500,1000]; }
+function _wdRefresh(){
+  var m = selectedWithdrawMethod; if(!m) return;
+  var c = _wdCurOf();
+  var qb = document.getElementById('withdrawQuickBtns');
+  if(qb){
+    var vals = _wdQuickVals(c);
+    qb.querySelectorAll('.wallet-quick[data-i]').forEach(function(b){ b.textContent = _wdFmt(vals[+b.dataset.i], c||'USD'); });
+  }
+  var el = document.getElementById('withdrawConv'); if(!el) return;
+  if(!c){ el.innerHTML = '<span style="color:var(--sell)">Tutarı hangi para biriminde girdiğinizi seçin: USD veya TRY</span>'; return; }
+  var amt = parseFloat((document.getElementById('withdrawAmount')||{}).value) || 0;
+  var r = _wdRate();
+  var minTxt = 'Minimum çekim: <b>$' + TX_MIN_WITHDRAW_USD + '</b>';
+  if(c==='TRY' && r) minTxt += ' (≈ ' + _wdFmt(TX_MIN_WITHDRAW_USD*r,'TRY') + ')';
+  var balTxt = 'Bakiye: <b>$' + fp(balance) + '</b>' + ((c==='TRY' && r) ? ' (≈ ' + _wdFmt(balance*r,'TRY') + ')' : '');
+  var convTxt = '';
+  if(amt > 0){
+    var u = _wdToUsd(amt, c);
+    if(c==='TRY') convTxt = r ? 'Hesabınızdan düşülecek: <b>≈ $' + fp(u) + '</b> (kur ' + r.toFixed(2) + ')' : 'Kur bilgisi bekleniyor…';
+    else if(c==='USD' && m.type==='bank' && r) convTxt = 'Hesabınıza yaklaşık <b>' + _wdFmt(amt*r,'TRY') + '</b> gönderilir (kur ' + r.toFixed(2) + ')';
+    else if(c!=='USD' && isFinite(u)) convTxt = '≈ $' + fp(u);
+    if(isFinite(u) && u < TX_MIN_WITHDRAW_USD) convTxt = '<span style="color:var(--sell)">Tutar minimumun altında</span>' + (convTxt ? ' · ' + convTxt : '');
+  }
+  el.innerHTML = minTxt + ' · ' + balTxt + (convTxt ? '<br>' + convTxt : '');
+}
 function renderWithdrawMethods() {
-  const active = payMethods.filter(p=>p.active);
+  // Banka yöntemleri (Akbank, Ziraat…) yatırım içindir; çekimde tek genel "Banka Havalesi / EFT" gösterilir.
+  _wdMethods = [TX_WD_BANK].concat(payMethods.filter(function(p){ return p.active && p.type!=='bank'; }));
   const grid = document.getElementById('withdrawMethodGrid');
-  grid.innerHTML = active.map(m => `
+  grid.innerHTML = _wdMethods.map(m => `
     <div class="wallet-method" id="wm-${m.id}" onclick="selectWithdrawMethod('${m.id}')">
       <div class="wallet-method-icon" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:var(--panel);border:1px solid var(--border2);color:var(--text);margin:0 auto 8px">${_walletMethodIcon(m)}</div>
       <div class="wallet-method-name">${m.name}</div>
-      <div class="wallet-method-sub">${m.type==='bank'?m.currency:m.network+' · '+m.currency}</div>
+      <div class="wallet-method-sub">${m.type==='bank'?'USD / TRY':(m.network?m.network+' · ':'')+m.currency}</div>
     </div>
-  `).join('') || '<div style="color:var(--muted);font-family:var(--mono);font-size:12px">Ödeme yöntemi tanımlanmamış.</div>';
+  `).join('');
   var _st_withdrawDetails=document.getElementById('withdrawDetails'); if(_st_withdrawDetails) _st_withdrawDetails.style.display = 'none';
-  selectedWithdrawMethod = null;
+  selectedWithdrawMethod = null; _wdCur = null;
 }
 
 function selectWithdrawMethod(id) {
   document.querySelectorAll('#withdrawMethodGrid .wallet-method').forEach(m=>m.classList.remove('selected'));
   const el = document.getElementById('wm-'+id);
   if(el) el.classList.add('selected');
-  selectedWithdrawMethod = payMethods.find(p=>p.id===id);
+  selectedWithdrawMethod = _wdMethods.find(p=>p.id===id) || payMethods.find(p=>p.id===id);
   if(!selectedWithdrawMethod) return;
   const m = selectedWithdrawMethod;
+  _wdCur = null;
   var _st_withdrawDetails=document.getElementById('withdrawDetails'); if(_st_withdrawDetails) _st_withdrawDetails.style.display = 'block';
-  var _el_withdrawCurrency=document.getElementById('withdrawCurrency'); if(_el_withdrawCurrency) _el_withdrawCurrency.textContent = m.currency;
-  // Hazır miktar butonlarını güncelle
-  var _wqb = document.getElementById('withdrawQuickBtns');
-  if(_wqb) {
-    var _wcur = m.currency||'';
-    var _wsym = _wcur==='USD'?'$':_wcur==='EUR'?'€':_wcur==='TRY'?'₺':_wcur==='GBP'?'£':_wcur+' ';
-    _wqb.querySelectorAll('.wallet-quick').forEach(function(btn){
-      var txt = btn.textContent.trim();
-      if(txt==='Tümü') return;
-      var num = txt.replace(/[^0-9.]/g,'');
-      btn.textContent = _wsym + num;
-    });
-  }
+  var _badge=document.getElementById('withdrawCurrency'), _sel=document.getElementById('withdrawCurSel');
+  if(_badge){ _badge.textContent = m.currency; _badge.style.display = m.type==='bank' ? 'none' : ''; }
+  if(_sel){ _sel.style.display = m.type==='bank' ? 'flex' : 'none'; _sel.classList.remove('need'); _sel.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); }); }
+  var _amt=document.getElementById('withdrawAmount'); if(_amt) _amt.value = '';
   var _gbe2de5=document.getElementById('withdrawAddress'); if(_gbe2de5) _gbe2de5.placeholder = m.type==='bank'?'IBAN numaranızı girin':'Cüzdan adresinizi girin';
   var _el_withdrawNote=document.getElementById('withdrawNote'); if(_el_withdrawNote) _el_withdrawNote.textContent = m.type==='bank'
     ? 'Lütfen size ait IBAN numarasını girin. Başkasına ait hesaba işlem yapılmaz.'
     : 'Lütfen '+m.network+' ağına ait cüzdan adresinizi girin. Hatalı adrese yapılan transferler geri alınamaz.';
+  _wdRefresh();
 }
 
 function setWithdrawAmt(v) {
-  if(v==='all') var _g0997b4=document.getElementById('withdrawAmount'); if(_g0997b4) _g0997b4.value = balance.toFixed(2);
-  else var _g0997b4=document.getElementById('withdrawAmount'); if(_g0997b4) _g0997b4.value = v;
+  var c = _wdCurOf();
+  if(!c){ var w=document.getElementById('withdrawCurSel'); if(w) w.classList.add('need'); showToast('Para birimi seçin','Önce USD veya TRY seçin'); return; }
+  var inp = document.getElementById('withdrawAmount'); if(!inp) return;
+  if(v==='all'){ var x = _wdFromUsd(balance, c); inp.value = isFinite(x) ? (Math.floor(x*100)/100).toFixed(2) : ''; }
+  else inp.value = _wdQuickVals(c)[v];
+  _wdRefresh();
 }
 
 function submitWithdraw() {
   if(!selectedWithdrawMethod) { showToast('Hata','Çekim yöntemi seçin!'); return; }
+  const cur = _wdCurOf();
+  if(!cur) { var w=document.getElementById('withdrawCurSel'); if(w) w.classList.add('need'); showToast('Para birimi seçin','Tutarı USD mi TRY mi girdiğinizi seçin'); return; }
   const amt = parseFloat(document.getElementById('withdrawAmount').value);
   const addr = document.getElementById('withdrawAddress').value.trim();
   if(!amt || amt <= 0) { showToast('Hata','Miktar girin!'); return; }
   if(!addr) { showToast('Hata',selectedWithdrawMethod.type==='bank'?'IBAN girin!':'Cüzdan adresi girin!'); return; }
-  if(amt > balance) { showToast('Yetersiz Bakiye',`Bakiye: $${fp(balance)}`); return; }
+  const amtUsd = _wdToUsd(amt, cur);
+  if(cur==='TRY' && !isFinite(amtUsd)) { showToast('Kur bilgisi yok','Birkaç saniye sonra tekrar deneyin'); return; }
+  if(isFinite(amtUsd) && amtUsd < TX_MIN_WITHDRAW_USD - 1e-9) {
+    var _r = _wdRate();
+    showToast('Minimum çekim', '$' + TX_MIN_WITHDRAW_USD + (cur==='TRY' && _r ? ' (≈ ' + _wdFmt(TX_MIN_WITHDRAW_USD*_r,'TRY') + ')' : '') + ' altında çekim yapılamaz');
+    return;
+  }
+  if(isFinite(amtUsd) && amtUsd > balance + 1e-9) { showToast('Yetersiz Bakiye',`Bakiye: $${fp(balance)}`); return; }
   const req = {
     id: genId('WIT'),
     date: nowFmt(),
     accountId: (_cu&&_cu.id)||'', accountName: (_cu?(_cu.name+' '+_cu.surname):''),
     method: selectedWithdrawMethod.name,
     methodType: selectedWithdrawMethod.type,
-    currency: selectedWithdrawMethod.currency,
+    currency: cur,
     address: addr,
     amount: amt,
+    amountUsd: isFinite(amtUsd) ? Math.round(amtUsd*100)/100 : undefined,
     status: 'pending'
   };
   if(_txApiOn()){
-    _txApiPost('/api/request', { kind:'withdraw', amount:amt, method:req.method, methodType:req.methodType, currency:req.currency, address:addr })
+    _txApiPost('/api/request', { kind:'withdraw', amount:amt, method:req.method, methodType:req.methodType, currency:cur, address:addr })
       .then(function(j){
         if(!j || !j.ok){ _txApiFail(j); return; }
         withdrawRequests.unshift(j.request);
         try{ localStorage.setItem('tx_wreqs', JSON.stringify(withdrawRequests)); }catch(e){}
         closeWallet();
-        showToast('Talep Alındı ✓', amt+' '+req.currency+' çekim talebi oluşturuldu');
+        showToast('Talep Alındı ✓', _wdFmt(amt, cur)+' çekim talebi oluşturuldu');
       }).catch(function(){ _txApiFail(null); });
     return;
   }
   withdrawRequests.unshift(req);
   saveRequests();
   closeWallet();
-  showToast('Talep Alındı ✓', `${amt} ${selectedWithdrawMethod.currency} çekim talebi oluşturuldu`);
+  showToast('Talep Alındı ✓', _wdFmt(amt, cur)+' çekim talebi oluşturuldu');
 }
 
 function copyText(txt) {

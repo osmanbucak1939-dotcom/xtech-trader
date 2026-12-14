@@ -5057,7 +5057,9 @@ function placeOrder(side) {
   var _newEquity = balance + _chkPL;
   var _newMarginLvl = _newMarginUsed > 0 ? (_newEquity / _newMarginUsed * 100) : null;
 
-  if(_newMarginLvl !== null && _newMarginLvl <= _stopOutLvl) {
+  // 2026-12-14: HEDGE — net pozisyonu büyütmeyen (ters yönde, eşit veya küçük lot) işlem teminatı
+  // artırmaz, aksine düşürür; serbest teminat 0/eksi olsa da her zaman açılabilmeli.
+  if(netQty > 0 && _newMarginLvl !== null && _newMarginLvl <= _stopOutLvl) {
     { var _im2L=(typeof _LANGS!=='undefined'&&typeof _curLang!=='undefined'?(_LANGS[_curLang]||_LANGS.tr):null); showToast(_im2L?_im2L.insufficientMarginTitle2:'Yetersiz Marj', (_im2L?_im2L.marginLvlTooLow:'İşlem açılamaz — Marj seviyesi %') + _newMarginLvl.toFixed(0) + ' (Min: %' + _stopOutLvl + ')'); }
     return;
   }
@@ -5675,6 +5677,14 @@ function sortHist(col) {
   renderHistory();
 }
 
+// 2026-12-11: geçmiş sıralaması — admin'de düzenlenen tarih biçimleri de doğru okunur
+function _txHistT(h) {
+  var d = _parseDate(h && (h.closeTime || h.closeDate)) || _parseDate(h && (h.openTime || h.time || h.openDate));
+  return d ? d.getTime() : 0;
+}
+function _txHistSorted(arr) {
+  return (arr || []).slice().sort(function (a, b) { return _txHistT(b) - _txHistT(a); });
+}
 function renderHistory() {
   const tb = document.getElementById('histBody');
   if (!tb) return;
@@ -5716,7 +5726,7 @@ function renderHistory() {
 
   var sorted = tradeHistory.slice(0, TX_HIST_MAX).sort(function(a, b) {
     var av, bv;
-    if (_histSortCol === 'time')   { av = new Date(a.closeTime||0).getTime(); bv = new Date(b.closeTime||0).getTime(); }
+    if (_histSortCol === 'time')   { av = _txHistT(a); bv = _txHistT(b); }
     else if (_histSortCol === 'sym')    { av = (a.label||a.sym||'').toUpperCase(); bv = (b.label||b.sym||'').toUpperCase(); return av < bv ? -_histSortDir : av > bv ? _histSortDir : 0; }
     else if (_histSortCol === 'qty')    { av = parseFloat(a.qty)||0; bv = parseFloat(b.qty)||0; }
     else if (_histSortCol === 'pnl')    { av = parseFloat(a.pnl)||0; bv = parseFloat(b.pnl)||0; }
@@ -9435,7 +9445,7 @@ function txCalcStats(account, posArr) {
   });
   return {
     balance:bal, bonus:bonus, openPnl:openPnl, equity:equity,
-    margin:margin, freeMargin:Math.max(0,equity-margin),
+    margin:margin, freeMargin:equity-margin,   // 2026-12-14: eksiye düşebilir (MT4/5 gibi); önceden 0'da kalıyordu
     marginLvl:margin>0?(equity/margin*100):null,
     openCount:(posArr||[]).length
   };
@@ -10836,13 +10846,13 @@ function mob(){ return _txIsMobile(); }
         +'</div>';
       }).join('');
     } else {
-      var hist=typeof tradeHistory!=='undefined'?tradeHistory.slice(0,TX_HIST_MAX):[];
+      var hist=typeof tradeHistory!=='undefined'?_txHistSorted(tradeHistory).slice(0,TX_HIST_MAX):[];   // 2026-12-11: düzenlenen işlemler de tarihe göre (yeniden eskiye)
       if(!hist.length){el.innerHTML='<div class="m-empty">'+((_LANGS[_curLang]||_LANGS.tr).noHist)+'</div>';return;}
       el.innerHTML=hist.map(function(h){
         var sc=(typeof symConfig!=='undefined'&&symConfig)?symConfig.find(function(s){return s.sym===h.sym;}):null;
         var dec=sc?parseInt(sc.decimals)||2:2;
         var pnl=parseFloat(h.pnl)||0; var cls=pnl>=0?'u':'d'; var sgn=pnl>=0?'+':'-';
-        var dt=h.closeTime?new Date(h.closeTime).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+        var _cd=_parseDate(h.closeTime||h.closeDate); var dt=_cd?_cd.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
         return '<div class="m-card" data-hid="'+h.id+'" onclick="mHistDetail(this)" style="cursor:pointer">'
           +'<div class="m-cl">'
             +'<div class="m-csym">'+(h.label||h.sym)+'<span class="m-bdg '+(h.side==='buy'?'b':'s')+'">'+(h.side==='buy'?(_LANGS[_curLang]||_LANGS.tr).buy:(_LANGS[_curLang]||_LANGS.tr).sell)+'</span></div>'
@@ -11175,13 +11185,15 @@ function mob(){ return _txIsMobile(); }
     var set = function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
     var setc = function(id,c){var e=document.getElementById(id);if(e)e.style.color=c;};
     var pnl = parseFloat(h.pnl)||0;
-    var dt = h.closeTime?new Date(h.closeTime).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+    var _cdd = _parseDate(h.closeTime||h.closeDate);
+    var dt = _cdd?_cdd.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
     // ⚠️ 2026-08-19: yalnız h.openTime'a bakılıyordu, ama pozisyon açılırken
     // açılış zamanı 'time' alanına yazılıyor (openTime yalnız bazı yollarda var).
     // Bu yüzden kapanan pozisyon detayında açılış saati hep '—' görünüyordu.
     // Diğer yerlerdeki (pos.openTime || pos.time) kalıbıyla eşitlendi.
     var _hOpenT = h.openTime || h.time || h.openDate || null;
-    var dtOpen = _hOpenT?new Date(_hOpenT).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+    var _odd = _parseDate(_hOpenT);
+    var dtOpen = _odd?_odd.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
     _mPosId = null;
     set('mPMSym', (h.label||h.sym));
     set('mPMType', (h.side==='buy'?'▲ '+((_LANGS[_curLang]||_LANGS.tr).buy):'▼ '+((_LANGS[_curLang]||_LANGS.tr).sell))+' · '+((_LANGS[_curLang]||_LANGS.tr).closedStatus));

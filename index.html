@@ -87,7 +87,7 @@ function _txNowISO(){ return new Date(_txNow()).toISOString(); }
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>XTech Terminal</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 html { touch-action: manipulation; }
@@ -348,7 +348,8 @@ body { background:var(--bg); color:var(--text); font-family:var(--sans); font-si
 .ct-btn { padding:0 10px; font-family:var(--sans); font-size:12px; cursor:pointer; color:var(--muted); background:none; border:none; border-right:1px solid var(--border); transition:all .15s; height:100%; }
 .ct-btn:hover { background:var(--panel2); color:var(--text); }
 .ct-btn.active { background:var(--panel2); color:var(--accent); }
-.ct-price-info { display:flex; align-items:center; gap:16px; padding:0 16px; margin-left:auto; font-family:var(--sans); font-size:12px; }
+.ct-price-info { display:flex; align-items:center; gap:5px; padding:0 16px; margin-left:auto; font-family:var(--sans); font-size:12px; font-variant-numeric:tabular-nums; }
+.ct-price-info .lbl ~ .lbl { margin-left:11px; }
 .ct-price-info .lbl { color:var(--muted); }
 .ct-price-info .val { color:var(--text); }
 #chartWrap {
@@ -2570,10 +2571,10 @@ function _txClearPasswordChangedSession() {
         <button class="ct-btn" onclick="clearDrawings()" title="Çizimleri Temizle" style="color:#ef5350"><span class="_ui-close"></span></button>
       </div>
       <div class="ct-price-info">
-        <span class="lbl">A:</span><span class="val" id="ctO">—</span>
-        <span class="lbl">Y:</span><span class="val" id="ctH">—</span>
-        <span class="lbl">D:</span><span class="val" id="ctL">—</span>
-        <span class="lbl">K:</span><span class="val" id="ctC">—</span>
+        <span class="lbl" data-lang="ohlcO" title="Açılış">Açılış</span><span class="val" id="ctO">—</span>
+        <span class="lbl" data-lang="ohlcH" title="En yüksek">Yüksek</span><span class="val" id="ctH">—</span>
+        <span class="lbl" data-lang="ohlcL" title="En düşük">Düşük</span><span class="val" id="ctL">—</span>
+        <span class="lbl" data-lang="ohlcC" title="Kapanış">Kapanış</span><span class="val" id="ctC">—</span>
       </div>
     </div>
     <!-- İNDİKATÖR TOOLBAR -->
@@ -2608,7 +2609,7 @@ function _txClearPasswordChangedSession() {
         <button type="button" aria-label="Yakınlaştır" title="Yakınlaştır (mumları genişlet)" onclick="lwZoom(1)" style="width:24px;height:22px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;border-radius:6px;color:var(--text);cursor:pointer;font-family:var(--sans);font-size:15px;line-height:1">+</button>
       </div>
       <div style="position:relative;margin-left:8px">
-        <button class="ind-settings-btn" onclick="toggleIndPopup()"><span class="_ui-gear"></span> <span data-lang="settingsBtn">Ayarlar</span></button>
+        <button class="ind-settings-btn" onclick="toggleIndPopup()" aria-label="Gösterge ayarları" title="Gösterge ayarları"><span class="_ui-gear"></span> <span data-lang="settingsBtn">Ayarlar</span></button>
         <div class="ind-popup" id="indPopup">
           <div class="ind-popup-title">İNDİKATÖR AYARLARI</div>
           <div class="ind-popup-row"><span class="ind-popup-label">MA Periyot</span><input class="ind-popup-input" id="cfg_ma" type="number" value="20" min="2"></div>
@@ -2655,7 +2656,7 @@ function _txClearPasswordChangedSession() {
           <div class="qt-presets">
             <button class="qt-preset active" onclick="qtSetLot(0.01,this)">0.01</button>
             <button class="qt-preset" onclick="qtSetLot(0.1,this)">0.1</button>
-            <button class="qt-preset" onclick="qtSetLot(1,this)">1.0</button>
+            <button class="qt-preset" onclick="qtSetLot(1,this)">1</button>
           </div>
           <div class="tx-margin-info qt" id="qtMarginInfo"></div>
         </div>
@@ -2694,27 +2695,27 @@ function _txClearPasswordChangedSession() {
       <div style="flex-shrink:0;display:flex;align-items:center;gap:0;border-bottom:1px solid var(--border);background:var(--panel);overflow-x:auto">
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0;min-width:110px">
           <span style="font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.5px" data-lang="balanceCaps">BAKİYE</span>
-          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbBalance">$10,000.00</span>
+          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbBalance">—</span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0;min-width:110px">
           <span style="font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.5px" data-lang="equityCaps">VARLIK</span>
-          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbEquity">$10,000.00</span>
+          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbEquity">—</span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0;min-width:90px">
           <span style="font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.5px">BONUS</span>
-          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:#f5c518" id="sbBonus">$0.00</span>
+          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:#f5c518" id="sbBonus">—</span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0;min-width:110px">
           <span style="font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.5px" data-lang="marginCaps">TEMİNAT</span>
-          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbMargin">$0.00</span>
+          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbMargin">—</span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0;min-width:130px">
           <span style="font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.5px" data-lang="freeMarginCaps">SERBEST TEMİNAT</span>
-          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbFreeMargin">$10,000.00</span>
+          <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text)" id="sbFreeMargin">—</span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;border-right:1px solid var(--border);white-space:nowrap;flex-shrink:0;min-width:110px">
           <span style="font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.5px" data-lang="openPnlShort">AÇIK K/Z</span>
-          <span style="font-family:var(--mono);font-size:12px;font-weight:700" id="sbPL">$0.00</span>
+          <span style="font-family:var(--mono);font-size:12px;font-weight:700" id="sbPL">—</span>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-start;padding:3px 14px;white-space:nowrap;flex-shrink:0;min-width:120px">
           <span style="font-family:var(--sans);font-size:11px;color:var(--muted);letter-spacing:.5px" data-lang="marginLvlCaps">TEMİNAT SEVİYESİ</span>
@@ -3056,7 +3057,31 @@ var chart, cs, wsC, wsT;
 // posCounter kaldırıldı — ID üretimi Date.now() ile yapılıyor (admin+trader tutarlı)
 var posCounter = Date.now(); // legacy uyumluluk için kalsın
 
-var fp = (p, d=2) => p === undefined ? '—' : (p > 10 ? p.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}) : p.toFixed(p<0.01?5:d));
+// 2026-12-15: TÜM ekran sayıları tek biçim — Türkçe 1.234,56 (input değerleri ve lotlar HARİÇ: onlar parseFloat ile geri okunur)
+function _txN(v, d){ v = +v; if(!isFinite(v)) return '—'; d = (d==null) ? 2 : d; return v.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+// İşaretli para: +$1.234,56 / −$1.234,56 (işaret $'ın önünde)
+function _txMoney(v, signed){ v = +v||0; var sg = v<0 ? '-' : (signed ? '+' : ''); return sg+'$'+_txN(Math.abs(v),2); }
+// Spread HER YERDE aynı birimde (pip): fiyat farkı / pip boyu — Piyasalar listesiyle aynı formül
+function _txSpreadTxt(spread, dec){ dec = (dec==null||isNaN(+dec)) ? 2 : +dec; var ps = Math.pow(10, -(dec-1)); var v = Math.round((+spread||0)/ps*10)/10; return _txN(v, (v%1) ? 1 : 0); }
+// 2026-12-15 Sembol adları: ekranda eğik çizgi yok (EURUSD, BTCUSDT); arama "eur/usd" ve "eurusd"yi aynı sayar
+function _txSymName(n){ return String(n==null?'':n).replace(/\s*\/\s*/g,''); }
+function _txSymKey(n){ return String(n==null?'':n).toLowerCase().replace(/[\s\/\-_.]/g,''); }
+var TX_CCY_TR = {USD:'ABD Doları',EUR:'Euro',GBP:'İngiliz Sterlini',JPY:'Japon Yeni',CHF:'İsviçre Frangı',AUD:'Avustralya Doları',CAD:'Kanada Doları',NZD:'Yeni Zelanda Doları',TRY:'Türk Lirası',MXN:'Meksika Pesosu',ZAR:'G. Afrika Randı',SGD:'Singapur Doları',HKD:'Hong Kong Doları',PLN:'Polonya Zlotisi',SEK:'İsveç Kronu',NOK:'Norveç Kronu',DKK:'Danimarka Kronu',HUF:'Macar Forinti',RUB:'Rus Rublesi',AED:'BAE Dirhemi',CNH:'Çin Yuanı',XAU:'Altın',XAG:'Gümüş'};
+var TX_COIN_TR = {BTC:'Bitcoin',ETH:'Ethereum',SOL:'Solana',BNB:'BNB',XRP:'XRP',ADA:'Cardano',DOGE:'Dogecoin',AVAX:'Avalanche',DOT:'Polkadot',LINK:'Chainlink',CAKE:'PancakeSwap',CELO:'Celo',CHZ:'Chiliz',COMP:'Compound',CRO:'Cronos'};
+// Alt satır (açıklama): döviz çifti ve kripto için Türkçe açıklama üretir; kod adının tekrarıysa boş bırakır
+function _txSymFull(name, full){
+  var c = _txSymName(name).toUpperCase();
+  if(/^[A-Z]{6}$/.test(c) && TX_CCY_TR[c.slice(0,3)] && TX_CCY_TR[c.slice(3)]) return TX_CCY_TR[c.slice(0,3)]+' / '+TX_CCY_TR[c.slice(3)];
+  var m = c.match(/^([A-Z]+)USDT$/); if(m && TX_COIN_TR[m[1]]) return TX_COIN_TR[m[1]]+' / Tether';
+  if(!full || _txSymKey(full)===_txSymKey(name)) return '';
+  return String(full);
+}
+function _txSymMatch(it, filter){
+  if(!filter) return true;
+  var fk = _txSymKey(filter);
+  return _txSymKey(it.name).indexOf(fk)>=0 || _txSymKey(it.full).indexOf(fk)>=0 || String(it.full||'').toLowerCase().indexOf(filter)>=0 || _txSymFull(it.name,it.full).toLowerCase().indexOf(filter)>=0;
+}
+var fp = (p, d=2) => (p === undefined || p === null || isNaN(+p)) ? '—' : _txN(+p, (+p>0 && +p<0.01) ? 5 : d);
 // ── Standart ID üretici ──
 function genId(prefix) {
   var ts = Date.now().toString(36).toUpperCase();
@@ -3278,10 +3303,10 @@ function initChart() {
     var d = param.seriesData.get(_lwSeries);
     if(!d) return;
     var dec = _lwDecFor(curSym);
-    var eO=document.getElementById('ctO'); if(eO) eO.textContent=(+d.open).toFixed(dec);
-    var eH=document.getElementById('ctH'); if(eH) eH.textContent=(+d.high).toFixed(dec);
-    var eL=document.getElementById('ctL'); if(eL) eL.textContent=(+d.low).toFixed(dec);
-    var eC=document.getElementById('ctC'); if(eC) eC.textContent=(+d.close).toFixed(dec);
+    var eO=document.getElementById('ctO'); if(eO) eO.textContent=_txN((+d.open),dec);
+    var eH=document.getElementById('ctH'); if(eH) eH.textContent=_txN((+d.high),dec);
+    var eL=document.getElementById('ctL'); if(eL) eL.textContent=_txN((+d.low),dec);
+    var eC=document.getElementById('ctC'); if(eC) eC.textContent=_txN((+d.close),dec);
   });
 
   // Resize observer
@@ -3605,7 +3630,7 @@ function lwLoadTwelveDataKlines(sym, interval, cb) {
 /* ── Ana yükleme: sembol + interval ─────────────── */
 function startCandleWs(sym, interval) {
   var lbl = document.getElementById('ctSym');
-  if(lbl) lbl.textContent = sym + ' ⟳';
+  if(lbl) lbl.textContent = _txSymName(sym) + ' ⟳';
   // Timer ve eski veriyi temizle — sembol değişince eski grafik kalmasın
   if(window._lwLiveTimer) { clearInterval(window._lwLiveTimer); window._lwLiveTimer=null; }
   _klineData = [];
@@ -3626,7 +3651,7 @@ function startCandleWs(sym, interval) {
       // Veri yok — önce grafiği ve eski veriyi temizle
       _klineData = [];
       if(_lwSeries) { try { _lwSeries.setData([]); } catch(e){} }
-      if(lbl) lbl.textContent = sym + ' — grafik verisi yok';
+      if(lbl) lbl.textContent = _txSymName(sym) + ' — grafik verisi yok';
       // Grafik alanına bilgi mesajı göster
       var wrap = document.getElementById('lwChart');
       var oldMsg2 = wrap ? wrap.querySelector('.no-chart-msg') : null;
@@ -3645,7 +3670,7 @@ function startCandleWs(sym, interval) {
     var oldMsg = document.querySelector('#lwChart .no-chart-msg');
     if(oldMsg) oldMsg.remove();
     lwRenderCandles(candles, sym);
-    if(lbl) lbl.textContent = sym;
+    if(lbl) lbl.textContent = _txSymName(sym);
     if(window._lwLiveTimer) { clearInterval(window._lwLiveTimer); window._lwLiveTimer=null; }
     window._lwLiveTimer = setInterval(function(){ if(!document.hidden) lwTickUpdate(); }, 1000);
   });
@@ -3715,10 +3740,10 @@ function lwRenderCandles(candles, sym) {
   // OHLC göster
   var last = candles[candles.length-1];
   var dec = _lwDecFor(sym);
-  var eO=document.getElementById('ctO'); if(eO) eO.textContent=(+last.open).toFixed(dec);
-  var eH=document.getElementById('ctH'); if(eH) eH.textContent=(+last.high).toFixed(dec);
-  var eL=document.getElementById('ctL'); if(eL) eL.textContent=(+last.low).toFixed(dec);
-  var eC=document.getElementById('ctC'); if(eC) eC.textContent=(+last.close).toFixed(dec);
+  var eO=document.getElementById('ctO'); if(eO) eO.textContent=_txN((+last.open),dec);
+  var eH=document.getElementById('ctH'); if(eH) eH.textContent=_txN((+last.high),dec);
+  var eL=document.getElementById('ctL'); if(eL) eL.textContent=_txN((+last.low),dec);
+  var eC=document.getElementById('ctC'); if(eC) eC.textContent=_txN(+last.close,dec);
 
 }
 
@@ -3750,10 +3775,10 @@ function lwRecreateSeries() {
     if(!param.time||!param.seriesData) return;
     var d=param.seriesData.get(_lwSeries); if(!d) return;
     var dec=_lwDecFor(curSym);
-    var eO=document.getElementById('ctO'); if(eO) eO.textContent=(+(d.open||d.value)).toFixed(dec);
-    var eH=document.getElementById('ctH'); if(eH) eH.textContent=(+(d.high||d.value)).toFixed(dec);
-    var eL=document.getElementById('ctL'); if(eL) eL.textContent=(+(d.low||d.value)).toFixed(dec);
-    var eC=document.getElementById('ctC'); if(eC) eC.textContent=(+(d.close||d.value)).toFixed(dec);
+    var eO=document.getElementById('ctO'); if(eO) eO.textContent=_txN((+(d.open||d.value)),dec);
+    var eH=document.getElementById('ctH'); if(eH) eH.textContent=_txN((+(d.high||d.value)),dec);
+    var eL=document.getElementById('ctL'); if(eL) eL.textContent=_txN((+(d.low||d.value)),dec);
+    var eC=document.getElementById('ctC'); if(eC) eC.textContent=_txN((+(d.close||d.value)),dec);
   });
 }
 
@@ -3938,7 +3963,7 @@ function renderPendingOrders() {
     var sideColor = po.side==='buy'?'var(--buy)':'var(--sell)';
     return '<tr>'+
       '<td style="color:'+sideColor+'">'+typeLabel+'</td>'+
-      '<td>'+(po.label||po.sym)+'</td>'+
+      '<td>'+_txSymName(po.label||po.sym)+'</td>'+
       '<td>'+po.qty+' lot</td>'+
       '<td>'+po.price+'</td>'+
       '<td>'+(po.sl||'—')+'</td>'+
@@ -4244,7 +4269,7 @@ function lwTickUpdate() {
   // OHLC toolbar güncelle
   var eC = document.getElementById('ctC');
   if(eC) {
-    eC.textContent = (+last.close).toFixed(dec);
+    eC.textContent = _txN(+last.close,dec);
     eC.style.color = price >= last.open ? '#2979ff' : '#ef5350';
   }
 }
@@ -4431,7 +4456,7 @@ function updateTopSym(sym, price, chg) {
   const pe = document.getElementById('tp-'+sym);
   const ce = document.getElementById('tc-'+sym);
   if (pe) pe.textContent = '$'+fp(price);
-  if (ce) { ce.textContent = (chg>=0?'+':'')+chg.toFixed(2)+'%'; ce.className = 's-chg '+(chg>=0?'up':'down'); }
+  if (ce) { ce.textContent = (chg>=0?'+':'')+'%'+_txN(chg,2); ce.className = 's-chg '+(chg>=0?'up':'down'); }
 }
 
 function switchSym(sym) {
@@ -4440,7 +4465,7 @@ function switchSym(sym) {
   document.querySelectorAll('.tb-sym').forEach(el => el.classList.remove('active'));
   const el = document.getElementById('tsym-'+sym);
   if (el) el.classList.add('active');
-  var _el_ctSym=document.getElementById('ctSym'); if(_el_ctSym) _el_ctSym.textContent = sym;
+  var _el_ctSym=document.getElementById('ctSym'); if(_el_ctSym) _el_ctSym.textContent = _txSymName(sym);
   const s = SYMS.find(x=>x.sym===sym);
   var _el_otSym=document.getElementById('otSym'); if(_el_otSym) _el_otSym.textContent = s ? s.label : sym;
   startCandleWs(sym, curInt);
@@ -4464,7 +4489,7 @@ function updateOrderTicket(price) {
   const ask = price + spread/2;
   var _el_otBid=document.getElementById('otBid'); if(_el_otBid) _el_otBid.textContent = fp(bid, price>100?2:4);
   var _el_otAsk=document.getElementById('otAsk'); if(_el_otAsk) _el_otAsk.textContent = fp(ask, price>100?2:4);
-  var _el_otSpread=document.getElementById('otSpread'); if(_el_otSpread) _el_otSpread.textContent = 'Spread: '+spread.toFixed(price>100?2:5);
+  var _el_otSpread=document.getElementById('otSpread'); if(_el_otSpread) _el_otSpread.textContent = 'Spread: '+_txSpreadTxt(spread, _mwItem&&_mwItem.decimals!=null?_mwItem.decimals:(price>100?2:5));
 }
 
 function otSymFilter(val, mode) {
@@ -4474,7 +4499,7 @@ function otSymFilter(val, mode) {
   var syms = typeof symConfig!=='undefined' && symConfig ? symConfig.filter(function(s){ return s.active!==false; }) : [];
   val = (val||'').toLowerCase().trim();
   var filtered = val ? syms.filter(function(s){
-    return s.sym.toLowerCase().indexOf(val)>=0 || (s.label||'').toLowerCase().indexOf(val)>=0;
+    return _txSymKey(s.sym).indexOf(_txSymKey(val))>=0 || _txSymKey(s.label).indexOf(_txSymKey(val))>=0 || (s.label||'').toLowerCase().indexOf(val)>=0;
   }) : syms;
   if(!filtered.length) { list.style.display='none'; return; }
   list.innerHTML = filtered.slice(0,20).map(function(s){
@@ -4482,7 +4507,7 @@ function otSymFilter(val, mode) {
     var dot = ico ? ico : '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+(s.color||'#f0b90b')+';flex-shrink:0"></span>';
     return '<div data-sym="'+s.sym+'" data-mode="'+(mode||'')+'" onclick="otSymPick(this.dataset.sym,this.dataset.mode)" style="padding:8px 12px;cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--text);border-bottom:1px solid var(--panel2);display:flex;align-items:center;gap:8px;transition:background .1s" onmouseover="this.style.background=\'var(--panel2)\'" onmouseout="this.style.background=\'\'">'
       + dot
-      + '<div><div style="font-weight:700">'+s.sym+'</div><div style="font-size:11px;color:var(--muted)">'+(s.label||s.full||'')+'</div></div>'
+      + '<div><div style="font-weight:700">'+_txSymName(s.sym)+'</div><div style="font-size:11px;color:var(--muted)">'+_txSymFull(s.sym, s.label||s.full||'')+'</div></div>'
       + '</div>';
   }).join('');
   list.style.display = 'block';
@@ -4801,7 +4826,7 @@ function _txHLTick(){
     var en = (typeof _curLang!=='undefined' && _curLang==='en');
     var mw = (typeof MW_MAP!=='undefined' && MW_MAP) ? MW_MAP[curSym] : null;
     var dec = (mw && mw.decimals!=null) ? mw.decimals : 2;
-    var f = function(v){ return (+v).toFixed(dec); };
+    var f = function(v){ return _txN(+v,dec); };
     var lo = hl ? (en?'Low ':'Düşük ')+'<b>'+f(hl.l)+'</b>' : '';
     var hi = hl ? (en?'High ':'Yüksek ')+'<b>'+f(hl.h)+'</b>' : '';
     [['otLow',lo],['mLow',lo],['otHigh',hi],['mHigh',hi]].forEach(function(x){
@@ -4821,7 +4846,7 @@ function _txHLMarketWatch(){
       var p = (typeof prices!=='undefined') ? prices[sym] : null;
       if(p && p.price>0 && !p._seed){ if(p.price>hl.h) hl.h=p.price; if(p.price<hl.l) hl.l=p.price; }
       var dec = (MW_MAP[sym].decimals!=null) ? MW_MAP[sym].decimals : 2;
-      var lo = LP+(+hl.l).toFixed(dec), hi = HP+(+hl.h).toFixed(dec);
+      var lo = LP+_txN(+hl.l,dec), hi = HP+_txN(+hl.h,dec);
       var row = document.getElementById('mwr-'+sym);
       var els = [];
       if(row){ els.push([row.querySelector('.mw-bid'), lo]); els.push([row.querySelector('.mw-ask'), hi]); }
@@ -5336,7 +5361,7 @@ function renderPositions() {
     const pnlColor = pnl >= 0 ? '#2979ff' : '#ef5350';
     return `<tr>
       <td style="color:var(--muted)">#${pos.id}</td>
-      <td style="${_posSortCol==='sym'?'color:#fff;font-weight:600;':''}">${pos.label||pos.sym||'?'}</td>
+      <td style="${_posSortCol==='sym'?'color:#fff;font-weight:600;':''}">${_txSymName(pos.label||pos.sym||'?')}</td>
       <td><span class="${pos.side==='buy'?'badge-buy':'badge-sell'}">${pos.side==='buy'?'AL':'SAT'}</span></td>
       <td>${pos.qty}</td>
       <td style="font-size:11px;color:${_posSortCol==='time'?'var(--muted)':'var(--muted)'};white-space:nowrap">${pos.time ? fmtDate(pos.time) : '—'}</td>
@@ -5344,7 +5369,7 @@ function renderPositions() {
       <td data-cur="${pos.id}">$${fp(cur, pos.decimals||2)}</td>
       <td onclick="txEditField(${pos.id},'sl')" title="Düzenlemek için tıkla" style="font-size:11px;color:var(--sell);cursor:pointer">${pos.sl ? '$'+fp(pos.sl,pos.decimals||2) : '<span style="color:var(--faint2);border-bottom:1px dashed var(--faint2)">—</span>'}</td>
       <td onclick="txEditField(${pos.id},'tp')" title="Düzenlemek için tıkla" style="font-size:11px;color:var(--buy);cursor:pointer">${pos.tp ? '$'+fp(pos.tp,pos.decimals||2) : '<span style="color:var(--faint2);border-bottom:1px dashed var(--faint2)">—</span>'}</td>
-      <td style="font-size:11px;color:${swapAcc<0?'#ef5350':swapAcc>0?'#2979ff':'var(--muted)'}">${swapAcc!==0?(swapAcc>0?'+':'')+swapAcc.toFixed(2):'—'}</td>
+      <td style="font-size:11px;color:${swapAcc<0?'#ef5350':swapAcc>0?'#2979ff':'var(--muted)'}">${swapAcc!==0?(swapAcc>0?'+':'')+_txN(swapAcc,2):'—'}</td>
       <td data-pnl="${pos.id}" style="font-weight:700;color:${pnlColor};text-align:right">${pnlSign}$${fp(Math.abs(pnl))}</td>
       <td><button class="close-ord" onclick="txPartialClose(${pos.id})" title="Parçalı kapat" style="margin-right:4px">${_txUi('half',12)}</button><button class="close-ord" onclick="closePosition(${pos.id})">Kapat</button></td>
     </tr>`;
@@ -5635,7 +5660,7 @@ function txEditField(id, field){
     sub:(pos.label||pos.sym)+' · '+(pos.side==='buy'?'AL':'SAT')+
         (_cur?'<br>Güncel fiyat: <b>'+fp(_cur,dec)+'</b>':''),
     label:(isSL?'Zarar durdur (SL) fiyatı':'Kâr al (TP) fiyatı'),
-    value:cur?fp(cur,dec):'',
+    value:cur?(+cur).toFixed(dec):'',
     placeholder:'Boş = seviyeyi kaldır',
     hint:'Boş bırakıp kaydedersen bu seviye kaldırılır',
     validate:function(raw){
@@ -5707,7 +5732,7 @@ function renderHistory() {
   }
   function _hFp(n, sym) {
     var d = _hDec(sym);
-    return parseFloat(n||0).toFixed(d);
+    return _txN(parseFloat(n||0),d);
   }
   // K/Z para birimi — her zaman 2 decimal
   function _hPnl(n) {
@@ -5746,13 +5771,13 @@ function renderHistory() {
     return '<tr>'
       + '<td style="color:' + (_histSortCol==='time'?'var(--muted)':'var(--muted)') + ';font-size:11px;white-space:nowrap">' + ((h.openTime||h.time||h.openDate) ? fmtDate(h.openTime||h.time||h.openDate) : '—') + '</td>'
       + '<td style="color:var(--muted);font-size:11px;white-space:nowrap">' + ((h.closeTime||h.closeDate) ? fmtDate(h.closeTime||h.closeDate) : '—') + '</td>'
-      + '<td style="' + (_histSortCol==='sym'?'color:#fff;font-weight:600;':'') + '">' + (h.label||h.sym||'?') + '</td>'
+      + '<td style="' + (_histSortCol==='sym'?'color:#fff;font-weight:600;':'') + '">' + _txSymName(h.label||h.sym||'?') + '</td>'
       + '<td><span class="' + (h.side==='buy'?'badge-buy':'badge-sell') + '">' + (h.side==='buy'?'AL':'SAT') + '</span></td>'
       + '<td>' + h.qty + '</td>'
       + '<td>$' + _hFp(h.openPrice, h.sym) + '</td>'
       + '<td>$' + _hFp(h.closePrice, h.sym) + '</td>'
       + '<td class="' + cls + '" style="' + pnlStyle + 'color:' + pnlColor + ';">' + _hPnl(pnl) + '</td>'
-      + '<td style="font-size:11px;color:' + (swap<0?'#ef5350':swap>0?'#8888ff':'var(--faint2)') + '">' + (swap!==0 ? ((swap>0?'+':'')+swap.toFixed(2)) : '—') + '</td>'
+      + '<td style="font-size:11px;color:' + (swap<0?'#ef5350':swap>0?'#8888ff':'var(--faint2)') + '">' + (swap!==0 ? ((swap>0?'+':'')+_txN(swap,2)) : '—') + '</td>'
       + '<td>' + rl + '</td>'
       + '</tr>';
   }).join('');
@@ -5771,16 +5796,16 @@ function updateAccount() {
   const cls = openPL >= 0 ? 'up' : 'down';
   var _el_accBalance=document.getElementById('accBalance'); if(_el_accBalance) _el_accBalance.textContent = '$'+fp(_st.balance);   // MT4/5 standart: margin'den etkilenmeyen bakiye
   var _el_accEquity=document.getElementById('accEquity'); if(_el_accEquity) _el_accEquity.textContent = '$'+fp(equity);
-  var _el_accPL=document.getElementById('accPL'); if(_el_accPL) _el_accPL.textContent = (openPL>=0?'+':'')+'$'+fp(openPL);
+  var _el_accPL=document.getElementById('accPL'); if(_el_accPL) _el_accPL.textContent = _txMoney(openPL,true);
   var _cn_accPL=document.getElementById('accPL'); if(_cn_accPL) _cn_accPL.className = 'acc-val '+cls;
-  var _el_accMargin=document.getElementById('accMargin'); if(_el_accMargin) _el_accMargin.textContent = '%'+marginPct.toFixed(1);
+  var _el_accMargin=document.getElementById('accMargin'); if(_el_accMargin) _el_accMargin.textContent = '%'+_txN(marginPct,1);
 
   const freeMargin = equity - marginUsed;
   const marginLvl  = marginUsed > 0 ? (equity / marginUsed * 100) : null;
   const mlCls = marginLvl === null ? 'var(--muted)' : marginLvl > 200 ? 'var(--buy)' : marginLvl > 100 ? 'var(--accent)' : 'var(--sell)';
   const sb = (id, val) => { const el=document.getElementById(id); if(el) el.textContent=val; };
   const sbc = (id, col) => { const el=document.getElementById(id); if(el) el.style.color=col; };
-  var f2 = function(v){ return (v>=0?'':'-')+'$'+(Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')); };
+  var f2 = function(v){ return _txMoney(v,false); };
   sb('sbBalance',   f2(_st.balance));   // MT4/5 standart: margin'den etkilenmeyen bakiye
   sb('sbEquity',    f2(equity));
   sb('sbBonus',     f2(_bonus));
@@ -5788,7 +5813,7 @@ function updateAccount() {
   sbc('sbPL',       openPL>=0?'var(--buy)':'var(--sell)');
   sb('sbMargin',    f2(marginUsed));
   sb('sbFreeMargin',f2(freeMargin));
-  sb('sbMarginLvl', marginLvl ? '%'+marginLvl.toFixed(2) : '—');
+  sb('sbMarginLvl', marginLvl ? '%'+_txN(marginLvl,2) : '—');
   sbc('sbMarginLvl', mlCls);
   // Bonus 0 ise gizle
   var _sbBonusEl = document.getElementById('sbBonus');
@@ -5973,9 +5998,9 @@ function renderAlarms() {
 function buildTicker() {
   const items = SYMS.map(s => {
     const p = prices[s.sym];
-    if (!p) return `<div class="t-item"><span class="t-sym">${s.label}</span><span class="t-price">—</span></div>`;
+    if (!p) return `<div class="t-item"><span class="t-sym">${_txSymName(s.label)}</span><span class="t-price">—</span></div>`;
     const cls = p.chg>=0?'up':'down';
-    return `<div class="t-item"><span class="t-sym">${s.label}</span><span class="t-price">$${fp(p.price)}</span><span class="${cls}">${p.chg>=0?'▲':'▼'}${Math.abs(p.chg).toFixed(2)}%</span></div>`;
+    return `<div class="t-item"><span class="t-sym">${_txSymName(s.label)}</span><span class="t-price">$${fp(p.price)}</span><span class="${cls}">${p.chg>=0?'▲':'▼'}%${_txN(Math.abs(p.chg),2)}</span></div>`;
   }).join('');
   const el = document.getElementById('ticker');
   if (el) el.innerHTML = items+items;
@@ -6017,7 +6042,7 @@ function _renderBpFinansTable(el) {
       rows += '<tr style="border-bottom:1px solid var(--panel);">'
         + '<td style="padding:6px 12px;color:var(--muted);font-size:11px;">' + (l.date ? fmtDate(l.date) : '—') + '</td>'
         + '<td style="padding:6px 12px;color:'+color+';font-weight:700;font-size:12px;">' + (tp[l.type]||l.type) + '</td>'
-        + '<td style="padding:6px 12px;color:'+color+';font-weight:700;font-size:12px;text-align:right;">' + sign + '$' + Math.abs(rawAmt).toFixed(2) + '</td>'
+        + '<td style="padding:6px 12px;color:'+color+';font-weight:700;font-size:12px;text-align:right;">' + sign + '$' + _txN(Math.abs(rawAmt),2) + '</td>'
         + '<td style="padding:6px 12px;color:var(--muted);font-size:11px;">' + (l.note||'—') + '</td>'
         + '</tr>';
     });
@@ -7036,7 +7061,7 @@ function renderWalletHistory() {
         rows += '<tr style="border-bottom:1px solid var(--panel);">'
           + '<td style="padding:8px 10px;font-family:var(--mono);font-size:11px;color:var(--text);">' + (l.date ? fmtDate(l.date) : '—') + '</td>'
           + '<td style="padding:8px 10px;font-family:var(--mono);font-size:12px;color:'+color+';font-weight:700;">' + (tp[l.type]||l.type) + '</td>'
-          + '<td style="padding:8px 10px;font-family:var(--mono);font-size:12px;color:'+color+';font-weight:700;text-align:right;">' + sign + '$' + parseFloat(l.amount||0).toFixed(2) + '</td>'
+          + '<td style="padding:8px 10px;font-family:var(--mono);font-size:12px;color:'+color+';font-weight:700;text-align:right;">' + sign + '$' + _txN(parseFloat(l.amount||0),2) + '</td>'
           + '<td style="padding:8px 10px;font-family:var(--mono);font-size:11px;color:var(--muted);">' + (l.note||'—') + '</td>'
           + '</tr>';
       });
@@ -7601,8 +7626,8 @@ function updateMwRow(sym, price, prev) {
   var _pr = (typeof prices !== 'undefined' && prices[sym]) ? prices[sym] : null;
   const bid = _pr ? _pr.bid : +(price - (it.spread||0)/2);
   const ask = _pr ? _pr.ask : +(price + (it.spread||0)/2);
-  const bidFmt = bid.toFixed(it.decimals);
-  const askFmt = ask.toFixed(it.decimals);
+  const bidFmt = _txN(bid,it.decimals);
+  const askFmt = _txN(ask,it.decimals);
   // Desktop satır
   const row = document.getElementById('mwr-'+sym);
   const up = price > prev;
@@ -7627,7 +7652,7 @@ function updateMwRow(sym, price, prev) {
     _mwApplyDirColor(mRow, up, neutral);
     var mChg = document.getElementById('mmwc-'+sym);
     var chgVal2 = (typeof mwPrices!=='undefined'&&mwPrices[sym])?mwPrices[sym].chg||0:0;
-    if(mChg) { mChg.textContent=(chgVal2>=0?'▲':'▼')+' '+Math.abs(chgVal2).toFixed(2)+'%'; mChg.className='mw-chg '+(chgVal2>=0?'mw-chg-u':'mw-chg-d'); }
+    if(mChg) { mChg.textContent=(chgVal2>=0?'▲':'▼')+' '+'%'+_txN(Math.abs(chgVal2),2); mChg.className='mw-chg '+(chgVal2>=0?'mw-chg-u':'mw-chg-d'); }
   }
 }
 
@@ -7688,7 +7713,7 @@ setInterval(_txJitterTick, TX_JITTER_MS);
 function _mwUpdateChg(sym, chg) {
   var abs = Math.abs(chg).toFixed(2);
   var up = chg >= 0;
-  var txt = (up ? '▲' : '▼') + ' ' + abs + '%';
+  var txt = (up ? '▲' : '▼') + ' %' + _txN(Math.abs(chg),2);
   var cls = 'mw-chg ' + (up ? 'mw-chg-u' : 'mw-chg-d');
   // Desktop
   var el = document.getElementById('mwc-'+sym);
@@ -7746,11 +7771,10 @@ function _txForexFlagsHtml(sym, favOnclick, favTitle) {
 
 function _mwBuildRowHtml(it2, gid) {
   var pr = (mwPrices[it2.sym] && mwPrices[it2.sym].price) ? mwPrices[it2.sym].price : (it2.mockPrice||0);
-  var bid = pr ? (pr - it2.spread/2).toFixed(it2.decimals) : '—';
-  var ask = pr ? (pr + it2.spread/2).toFixed(it2.decimals) : '—';
+  var bid = pr ? _txN(pr - it2.spread/2, it2.decimals) : '—';
+  var ask = pr ? _txN(pr + it2.spread/2, it2.decimals) : '—';
   var pipSize = Math.pow(10, -(it2.decimals - 1));
-  var spd = (it2.spread / pipSize).toFixed(1);
-  if(spd.endsWith('.0')) spd = spd.slice(0,-2);
+  var spd = _txSpreadTxt(it2.spread, it2.decimals);
   var rowCls = (it2.sym===curSym) ? 'mw-row active-sym' : 'mw-row';
   var html = '<div id="mwr-' + it2.sym + '" class="' + rowCls + '" data-sym="' + it2.sym + '" data-gid="' + gid + '" onclick="mwSelect(this.dataset.sym,this.dataset.gid)">';
   var _dot_color = it2.color || '#f0b90b';
@@ -7781,8 +7805,8 @@ function _mwBuildRowHtml(it2, gid) {
   var chgAbs = Math.abs(chgVal).toFixed(2);
   var chgUp = chgVal >= 0;
   var chgHtml = '<span class="mw-chg ' + (chgUp?'mw-chg-u':'mw-chg-d') + '" id="mwc-' + it2.sym + '">'
-    + (chgUp ? '▲' : '▼') + ' ' + chgAbs + '%</span>';
-  html += '<div class="mw-sym-block"><div class="mw-sym-name">' + it2.name + ' ' + chgHtml + '</div><div class="mw-sym-full">' + it2.full + '</div></div>';
+    + (chgUp ? '▲' : '▼') + ' %' + _txN(Math.abs(chgVal),2) + '</span>';
+  html += '<div class="mw-sym-block"><div class="mw-sym-name">' + _txSymName(it2.name) + ' ' + chgHtml + '</div><div class="mw-sym-full">' + _txSymFull(it2.name, it2.full) + '</div></div>';
   html += '<div class="mw-bid">' + bid + '</div>';
   html += '<div class="mw-ask">' + ask + '</div>';
   html += '<div class="mw-spread-col">' + spd + '</div></div>';
@@ -7812,7 +7836,7 @@ function renderMarketWatch(filter) {
     var items = [];
     for(var ii=0; ii<g.items.length; ii++) {
       var it = g.items[ii];
-      var match = !filter || it.name.toLowerCase().indexOf(filter)>=0 || it.full.toLowerCase().indexOf(filter)>=0;
+      var match = _txSymMatch(it, filter);
       if(!match) continue;
       // Trading group whitelist — izinli değilse hiç listeleme
       if(typeof canTradeSymbol === 'function' && _cu) {
@@ -7894,7 +7918,7 @@ function mwSelect(sym, groupId) {
   if(activeRow) activeRow.classList.add('active-sym');
 
   var ctSym = document.getElementById('ctSym');
-  if(ctSym) ctSym.textContent = it.name;
+  if(ctSym) ctSym.textContent = _txSymName(it.name);
   var otSym = document.getElementById('otSym');
   if(otSym) otSym.textContent = it.name;
 
@@ -7917,7 +7941,7 @@ function mwSelect(sym, groupId) {
 
   startCandleWs(sym, curInt);
   var ctSym2 = document.getElementById('ctSym');
-  if(ctSym2) ctSym2.textContent = sym;
+  if(ctSym2) ctSym2.textContent = _txSymName(sym);
 }
 
 function lpSwitch(tab, el) {
@@ -8002,8 +8026,13 @@ function qtInitForSym() {
     var cur = parseFloat(el.value) || 0.01;
     if(cur < _minL) { el.value = _minL; window._qtLot = _minL; }
   }
-  // Preset butonları sabit: 0.01 / 0.10 / 1 — onclick hiç değişmez
-  // (HTML'de zaten qtSetLot(0.01,this) vb. yazıyor, dokunmaya gerek yok)
+  // 2026-12-15 (F9): presetler mobille AYNI kural — sembolün min lotu, ×10, ×100
+  // (çoğu sembolde 0.01 / 0.1 / 1; BTC gibi min lotu 0.001 olanlarda 0.001 / 0.01 / 0.1)
+  var _pw = document.querySelector('.qt-presets');
+  if(_pw) {
+    var _pv = [_minL, +(_minL*10).toPrecision(2), +(_minL*100).toPrecision(2)];
+    _pw.innerHTML = _pv.map(function(v){ return '<button class="qt-preset" onclick="qtSetLot('+v+',this)">'+v+'</button>'; }).join('');
+  }
   _qtHighlightPreset(window._qtLot || 0.01);
 }
 function qtOrder(side) {
@@ -8020,8 +8049,8 @@ function qtOrder(side) {
 function updateQuickTrade(price, spread) {
   // spread: fiyat cinsinden
   var dec = price > 100 ? 2 : price > 1 ? 3 : 4;
-  const bid = (price - (spread||0)/2).toFixed(dec);
-  const ask = (price + (spread||0)/2).toFixed(dec);
+  const bid = _txN(price - (spread||0)/2, dec);
+  const ask = _txN(price + (spread||0)/2, dec);
   const b = document.getElementById('qtBid');
   const a = document.getElementById('qtAsk');
   if(b) b.textContent = bid;
@@ -9908,6 +9937,7 @@ function symUnpin(sym){
   #mPanMarket .mw-spread-col { display: none !important; }
 
   /* Spread badge - tam ortada, üste çıkan pill */
+  #mPanMarket .mw-price-group .mw-bid:active, #mPanMarket .mw-price-group .mw-ask:active { transform:scale(.96); filter:brightness(1.25); }
   #mPanMarket .mw-spd-badge {
     position: absolute;
     bottom: -8px;
@@ -10197,7 +10227,7 @@ function symUnpin(sym){
     <div style="width:72px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--sell);letter-spacing:.5px">SAT</div>
     <div style="width:72px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--buy);letter-spacing:.5px;margin-left:6px">AL</div>
   </div>
-  <div class="m-mwb" id="mMwBody" onclick="var t=event.target;while(t&&t.id!=='mMwBody'){if(t.dataset&&t.dataset.sym){mMwPick(t.dataset.sym,t.dataset.gid);return;}t=t.parentElement;}"></div>
+  <div class="m-mwb" id="mMwBody" onclick="var t=event.target;var _tr=!!(t.closest&&t.closest('.mw-price-group'));while(t&&t.id!=='mMwBody'){if(t.dataset&&t.dataset.sym){mMwPick(t.dataset.sym,t.dataset.gid,_tr);return;}t=t.parentElement;}"></div>
 </div>
 
 <div id="mPanTrade" class="m-pan">
@@ -10582,7 +10612,19 @@ function mob(){ return _txIsMobile(); }
 
   // Nav + panelleri sadece mobilde göster
   function mShow(){
-    if(!_txIsMobile()){ mHideAll(); }
+    if(!_txIsMobile()){ mHideAll(); var _q=document.getElementById('mQuickBar'); if(_q) _q.style.display='none'; return; }
+    _mSyncTab();
+  }
+  // 2026-12-15 (F8): alt menüde seçili görünen sekme ile ekrandaki içerik her zaman aynı olsun.
+  // Önceden: giriş 5 sn'den uzun sürünce ya da sayfa masaüstü genişlikte açılıp sonra daralınca
+  // "Piyasalar" seçili görünürken ekranda grafik kalıyordu.
+  function _mSyncTab(){
+    if(!_txIsMobile() || !window._mainInitDone) return;
+    var anyOn = document.querySelector('#mPanMarket.on,#mPanTrade.on,#mPanPos.on,#mPanAcc.on');
+    if(document.body.classList.contains('chart-active')){ var _q=document.getElementById('mQuickBar'); if(_q) _q.style.display='flex'; return; }
+    if(anyOn) return;
+    var b = document.querySelector('#mNav .mn-btn.on') || document.getElementById('mnM');
+    if(b) b.click();
   }
   function mHideAll(){
     ['mPanMarket','mPanTrade','mPanPos','mPanAcc'].forEach(function(id){
@@ -10629,15 +10671,14 @@ function mob(){ return _txIsMobile(); }
   // Piyasalar
   function _mFMBuildRowHtml(it2, gid) {
     var _p2=(typeof prices!=='undefined'&&prices[it2.sym])?prices[it2.sym]:null;
-    var bid=_p2?_p2.bid.toFixed(it2.decimals):'—';
-    var ask=_p2?_p2.ask.toFixed(it2.decimals):'—';
+    var bid=_p2?_txN(_p2.bid,it2.decimals):'—';
+    var ask=_p2?_txN(_p2.ask,it2.decimals):'—';
     var pipSize=Math.pow(10,-(it2.decimals-1));
-    var spd=(it2.spread/pipSize).toFixed(1);
-    if(spd.endsWith('.0')) spd=spd.slice(0,-2);
+    var spd=_txSpreadTxt(it2.spread, it2.decimals);
     var chgVal=_p2&&_p2.chg!==undefined?_p2.chg:0;
     var chgAbs=Math.abs(chgVal).toFixed(2);
     var chgUp=chgVal>=0;
-    var chgHtml='<span class="mw-chg '+(chgUp?'mw-chg-u':'mw-chg-d')+'" id="mmwc-'+it2.sym+'">'+(chgUp?'▲':'▼')+' '+chgAbs+'%</span>';
+    var chgHtml='<span class="mw-chg '+(chgUp?'mw-chg-u':'mw-chg-d')+'" id="mmwc-'+it2.sym+'">'+(chgUp?'▲':'▼')+' %'+_txN(Math.abs(chgVal),2)+'</span>';
     var rowCls=(typeof curSym!=='undefined'&&it2.sym===curSym)?'mw-row active-sym':'mw-row';
     var dotColor=it2.color||'#f0b90b';
     var ico=_txSymIcon(gid, dotColor, 15, it2.sym, it2.icon);
@@ -10663,7 +10704,7 @@ function mob(){ return _txIsMobile(); }
     }
     return '<div id="mmwr-'+it2.sym+'" class="'+rowCls+'" data-sym="'+it2.sym+'" data-gid="'+gid+'">'
       +icoHtml
-      +'<div class="mw-sym-block"><div class="mw-sym-name">'+it2.name+' '+chgHtml+'</div><div class="mw-sym-full">'+it2.full+'</div></div>'
+      +'<div class="mw-sym-block"><div class="mw-sym-name">'+_txSymName(it2.name)+' '+chgHtml+'</div><div class="mw-sym-full">'+_txSymFull(it2.name, it2.full)+'</div></div>'
       +'<div class="mw-price-group" style="position:relative;margin-bottom:6px">'
         +'<div class="mw-bid" id="mmwb-'+it2.sym+'">'+bid+'</div>'
         +'<div class="mw-spd-badge">'+spd+'</div>'
@@ -10689,7 +10730,7 @@ function mob(){ return _txIsMobile(); }
       var items=[];
       for(var ii=0;ii<g.items.length;ii++){
         var it=g.items[ii];
-        var match=!filter||it.name.toLowerCase().indexOf(filter)>=0||it.full.toLowerCase().indexOf(filter)>=0;
+        var match=_txSymMatch(it, filter);
         if(!match) continue;
         // ⚠️ Masaüstüyle TUTARLILIK: Trading group sembol whitelist'i mobilde de uygulanmalı.
         if(typeof canTradeSymbol === 'function' && _cu) {
@@ -10744,10 +10785,14 @@ function mob(){ return _txIsMobile(); }
     }
   }
   window.mFM = mFM; // Dış kapsamdan (örn. txToggleFavorite) çağrılabilsin
-  window.mMwPick=function(sym,gid){
+  // 2026-12-15 (F10): SATIŞ/ALIŞ fiyat kutusuna dokunmak İşlem ekranını açar (kutular buton gibi
+  // görünüyordu ama sadece sembol seçiyordu). Sembol adına dokunmak eskisi gibi grafiği açar.
+  // Emir GÖNDERİLMEZ — müşteri İşlem ekranında lotu seçip SAT/AL'a kendisi basar.
+  window.mMwPick=function(sym,gid,toTrade){
     if(typeof switchSym==='function') switchSym(sym);
     else if(typeof mwSelect==='function') mwSelect(sym,gid);
-    mGo('chart',document.getElementById('mnC'));
+    if(toTrade) mGo('trade',document.getElementById('mnT'));
+    else mGo('chart',document.getElementById('mnC'));
   };
 
   // İşlem paneli
@@ -10766,11 +10811,11 @@ function mob(){ return _txIsMobile(); }
       var _gid=(sc&&(sc.gid||sc.category))||'';
       var _col=(sc&&sc.color)||'#f0b90b';
       var _icoHtml=(typeof _txSymIcon==='function')?_txSymIcon(_gid,_col,15,sym,sc&&sc.icon):'';
-      _symEl.innerHTML=_icoHtml+'<span>'+(sym||'—')+'</span>';
+      _symEl.innerHTML=_icoHtml+'<span>'+(_txSymName(sym)||'—')+'</span>';
     }
-    set('mTSpr',sp?'Spread '+sp:'');
-    set('mBid',mid?(mid-sp/2).toFixed(dec):'—');
-    set('mAsk',mid?(mid+sp/2).toFixed(dec):'—');
+    set('mTSpr',sp?'Spread '+_txSpreadTxt(sp, (_mwItemM&&_mwItemM.decimals!=null)?_mwItemM.decimals:dec):'');
+    set('mBid',mid?_txN(mid-sp/2,dec):'—');
+    set('mAsk',mid?_txN(mid+sp/2,dec):'—');
     var minL=sc?parseFloat(sc.minLot)||0.01:0.01;
     var li=document.getElementById('mLI');
     // Kullanıcı input'a yazıyorsa _lot'u input'tan al, üzerine yazma
@@ -10819,7 +10864,7 @@ function mob(){ return _txIsMobile(); }
   function mFP(){
     var el=document.getElementById('mPL'); if(!el) return;
     mFA(); // hesap özetini güncelle
-    var fp=function(n,d){return parseFloat(n||0).toFixed(d||2);};
+    var fp=function(n,d){return _txN(parseFloat(n||0),d||2);};
     if(_ptab==='open'){
       var pos=typeof positions!=='undefined'?positions:[];
       if(!pos.length){el.innerHTML='<div class="m-empty">'+((_LANGS[_curLang]||_LANGS.tr).noPos)+'</div>';return;}
@@ -10835,7 +10880,7 @@ function mob(){ return _txIsMobile(); }
         var cls=pnl>=0?'u':'d'; var sgn=pnl>=0?'+':'-';
         return '<div class="m-card" onclick="mPosDetail('+p.id+')" style="cursor:pointer">'
           +'<div class="m-cl">'
-            +'<div class="m-csym">'+(p.label||p.sym)+'<span class="m-bdg '+(p.side==='buy'?'b':'s')+'">'+(p.side==='buy'?(_LANGS[_curLang]||_LANGS.tr).buy:(_LANGS[_curLang]||_LANGS.tr).sell)+'</span></div>'
+            +'<div class="m-csym">'+_txSymName(p.label||p.sym)+'<span class="m-bdg '+(p.side==='buy'?'b':'s')+'">'+(p.side==='buy'?(_LANGS[_curLang]||_LANGS.tr).buy:(_LANGS[_curLang]||_LANGS.tr).sell)+'</span></div>'
             +'<div class="m-cmeta">'+p.qty+' lot · '+fp(p.openPrice,dec)+(p.sl?' · SL:'+fp(p.sl,dec):'')+(p.tp?' · TP:'+fp(p.tp,dec):'')+'</div>'
           +'</div>'
           +'<div class="m-cr">'
@@ -10855,7 +10900,7 @@ function mob(){ return _txIsMobile(); }
         var _cd=_parseDate(h.closeTime||h.closeDate); var dt=_cd?_cd.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
         return '<div class="m-card" data-hid="'+h.id+'" onclick="mHistDetail(this)" style="cursor:pointer">'
           +'<div class="m-cl">'
-            +'<div class="m-csym">'+(h.label||h.sym)+'<span class="m-bdg '+(h.side==='buy'?'b':'s')+'">'+(h.side==='buy'?(_LANGS[_curLang]||_LANGS.tr).buy:(_LANGS[_curLang]||_LANGS.tr).sell)+'</span></div>'
+            +'<div class="m-csym">'+_txSymName(h.label||h.sym)+'<span class="m-bdg '+(h.side==='buy'?'b':'s')+'">'+(h.side==='buy'?(_LANGS[_curLang]||_LANGS.tr).buy:(_LANGS[_curLang]||_LANGS.tr).sell)+'</span></div>'
             +'<div class="m-cmeta">'+h.qty+' lot · '+dt+'</div>'
           +'</div>'
           +'<div class="m-cr">'
@@ -10874,7 +10919,7 @@ function mob(){ return _txIsMobile(); }
         var sideClass=po.side==='buy'?'b':'s';
         return '<div class="m-card">'
           +'<div class="m-cl">'
-            +'<div class="m-csym">'+(po.label||po.sym)+'<span class="m-bdg '+sideClass+'">'+typeLabel+'</span></div>'
+            +'<div class="m-csym">'+_txSymName(po.label||po.sym)+'<span class="m-bdg '+sideClass+'">'+typeLabel+'</span></div>'
             +'<div class="m-cmeta">'+po.qty+' lot · '+((_LANGS[_curLang]||_LANGS.tr).priceLbl)+': '+po.price+'</div>'
             +(po.sl?'<div class="m-cmeta">SL: '+po.sl+(po.tp?' · TP: '+po.tp:'')+'</div>':'')
           +'</div>'
@@ -10957,7 +11002,7 @@ function mob(){ return _txIsMobile(); }
       amountUnits:'Miktar (adet)', stopLossUsd:'Stop Loss ($)', takeProfitUsd:'Take Profit ($)',
       optional:'İsteğe bağlı', alarmsTitle:'ALARMLAR', noAlarms:'Alarm yok',
       demoAcc:'Demo Hesap', realAcc:'Gerçek Hesap',
-      symbolLbl:'Sembol', sellBidShort:'Satış', buyAskShort:'Alış', spreadLbl:'Spread',
+      ohlcO:'Açılış', ohlcH:'Yüksek', ohlcL:'Düşük', ohlcC:'Kapanış', symbolLbl:'Sembol', sellBidShort:'Satış', buyAskShort:'Alış', spreadLbl:'Spread',
       positionsTab:'Pozisyonlar', tradeHistTab:'İşlem Geçmişi', financeTab:'Finans', pendingTab:'Bekleyen',
       balanceCaps:'BAKİYE', equityCaps:'VARLIK', marginCaps:'TEMİNAT', freeMarginCaps:'SERBEST TEMİNAT',
       openPnlShort:'AÇIK K/Z', marginLvlCaps:'TEMİNAT SEVİYESİ', noFinanceTxYet:'Henüz finansal işlem yok',
@@ -11032,7 +11077,7 @@ function mob(){ return _txIsMobile(); }
       amountUnits:'Amount (units)', stopLossUsd:'Stop Loss ($)', takeProfitUsd:'Take Profit ($)',
       optional:'Optional', alarmsTitle:'ALARMS', noAlarms:'No alarms',
       demoAcc:'Demo Account', realAcc:'Real Account',
-      symbolLbl:'Symbol', sellBidShort:'Sell', buyAskShort:'Buy', spreadLbl:'Spread',
+      ohlcO:'Open', ohlcH:'High', ohlcL:'Low', ohlcC:'Close', symbolLbl:'Symbol', sellBidShort:'Sell', buyAskShort:'Buy', spreadLbl:'Spread',
       positionsTab:'Positions', tradeHistTab:'Trade History', financeTab:'Finance', pendingTab:'Pending',
       balanceCaps:'BALANCE', equityCaps:'EQUITY', marginCaps:'MARGIN', freeMarginCaps:'FREE MARGIN',
       openPnlShort:'OPEN P&L', marginLvlCaps:'MARGIN LEVEL', noFinanceTxYet:'No financial transactions yet',
@@ -11147,14 +11192,14 @@ function mob(){ return _txIsMobile(); }
     var cur = (typeof prices!=='undefined'&&prices[pos.sym])?prices[pos.sym].price:pos.openPrice;
     var cs = parseFloat(pos.contractSize)||1;
     var pnl = _quoteToUsd(pos.sym, (pos.side==='buy'?cur-pos.openPrice:pos.openPrice-cur)*(parseFloat(pos.qty)||0)*cs)+(parseFloat(pos.swapTotal)||0);
-    var fp2 = function(n,d){return parseFloat(n||0).toFixed(d||2);};
+    var fp2 = function(n,d){return _txN(parseFloat(n||0),d||2);};
     var set = function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
     var setc = function(id,c){var e=document.getElementById(id);if(e)e.style.color=c;};
     var _ot = pos.openTime || pos.time || null;
     var dt = _ot ? new Date(_ot).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
-    set('mPMSym', (pos.label||pos.sym));
+    set('mPMSym', _txSymName(pos.label||pos.sym));
     set('mPMType', (pos.side==='buy'?'▲ '+((_LANGS[_curLang]||_LANGS.tr).buy):'▼ '+((_LANGS[_curLang]||_LANGS.tr).sell))+' · #'+pos.id);
-    set('mPMPnl', (pnl>=0?'+':'')+('$'+fp2(pnl)));
+    set('mPMPnl', _txMoney(pnl,true));
     setc('mPMPnl', pnl>=0?'#2979ff':'#ef5350');
     set('mPMCur', ((_LANGS[_curLang]||_LANGS.tr).currentLbl)+': '+fp2(cur,dec));
     set('mPMOpen', fp2(pos.openPrice,dec));
@@ -11181,7 +11226,7 @@ function mob(){ return _txIsMobile(); }
     // Geçmiş pozisyon - sadece görüntüleme, kapat butonu yok
     var sc = (typeof symConfig!=='undefined'&&symConfig)?symConfig.find(function(s){return s.sym===h.sym;}):null;
     var dec = sc?parseInt(sc.decimals)||2:2;
-    var fp2 = function(n,d){return parseFloat(n||0).toFixed(d||2);};
+    var fp2 = function(n,d){return _txN(parseFloat(n||0),d||2);};
     var set = function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
     var setc = function(id,c){var e=document.getElementById(id);if(e)e.style.color=c;};
     var pnl = parseFloat(h.pnl)||0;
@@ -11195,9 +11240,9 @@ function mob(){ return _txIsMobile(); }
     var _odd = _parseDate(_hOpenT);
     var dtOpen = _odd?_odd.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
     _mPosId = null;
-    set('mPMSym', (h.label||h.sym));
+    set('mPMSym', _txSymName(h.label||h.sym));
     set('mPMType', (h.side==='buy'?'▲ '+((_LANGS[_curLang]||_LANGS.tr).buy):'▼ '+((_LANGS[_curLang]||_LANGS.tr).sell))+' · '+((_LANGS[_curLang]||_LANGS.tr).closedStatus));
-    set('mPMPnl', (pnl>=0?'+':'')+('$'+fp2(pnl)));
+    set('mPMPnl', _txMoney(pnl,true));
     setc('mPMPnl', pnl>=0?'#2979ff':'#ef5350');
     var _cp = h.closePrice || h.close_price || h.exitPrice || 0;
     set('mPMCur', ((_LANGS[_curLang]||_LANGS.tr).closedLbl)+': '+fp2(_cp,dec));
@@ -11326,7 +11371,7 @@ function mob(){ return _txIsMobile(); }
       set('mSBon',fp2(bon));
       set('mSMar',fp2(st.margin||0));
       set('mSFr',fp2(st.freeMargin));
-      set('mSML',st.marginLvl?'%'+st.marginLvl.toFixed(1):'—');
+      set('mSML',st.marginLvl?'%'+_txN(st.marginLvl,1):'—');
       setc('mSML',!st.marginLvl?'var(--border2)':st.marginLvl>200?'#2979ff':st.marginLvl>100?'#f5c518':'#ef5350');
       var pnl=st.openPnl;
       set('mSPnl',(pnl>=0?'+':'')+fp2(pnl));
@@ -11338,7 +11383,7 @@ function mob(){ return _txIsMobile(); }
       set('mPSBal',fp2(st.balance)); set('mPSEq',fp2(st.equity));
       var pnl2=st.openPnl; set('mPSPnl',(pnl2>=0?'+':'')+fp2(pnl2)); setc('mPSPnl',pnl2>=0?'#2979ff':'#ef5350');
       set('mPSFr',fp2(st.freeMargin));
-      set('mPSML',st.marginLvl?'%'+st.marginLvl.toFixed(1):'—');
+      set('mPSML',st.marginLvl?'%'+_txN(st.marginLvl,1):'—');
       setc('mPSML',!st.marginLvl?'var(--border2)':st.marginLvl>200?'#2979ff':st.marginLvl>100?'#f5c518':'#ef5350');
       set('mPSMar',fp2(st.margin||0));
       set('mPSBon',fp2(bon));
@@ -11365,7 +11410,7 @@ function mob(){ return _txIsMobile(); }
       var _cards=_pl.querySelectorAll('[data-mp]').length;
       if(_cards!==pos.length){ try{ mFP(); }catch(e){} }
     }
-    var fp=function(n,d){return parseFloat(n||0).toFixed(d||2);};
+    var fp=function(n,d){return _txN(parseFloat(n||0),d||2);};
     pos.forEach(function(p){
       var sc=(typeof symConfig!=='undefined'&&symConfig)?symConfig.find(function(s){return s.sym===p.sym;}):null;
       var dec=sc?parseInt(sc.decimals)||2:2;
@@ -11394,8 +11439,8 @@ function mob(){ return _txIsMobile(); }
         var _sp = _mwItemT ? (parseFloat(_mwItemT.spread)||0) : (_sc?parseFloat(_sc.spread)||0:0);
         var _p=(typeof prices!=='undefined'&&prices[_sym])?prices[_sym]:null;
         var _mid=_p?_p.price:0;
-        var _bid=document.getElementById('mBid'); if(_bid&&_mid) _bid.textContent=(_mid-_sp/2).toFixed(_dec);
-        var _ask=document.getElementById('mAsk'); if(_ask&&_mid) _ask.textContent=(_mid+_sp/2).toFixed(_dec);
+        var _bid=document.getElementById('mBid'); if(_bid&&_mid) _bid.textContent=_txN(_mid-_sp/2,_dec);
+        var _ask=document.getElementById('mAsk'); if(_ask&&_mid) _ask.textContent=_txN(_mid+_sp/2,_dec);
       } else {
         mFT();
       }
@@ -11420,11 +11465,11 @@ function mob(){ return _txIsMobile(); }
         var _mcur=_mpr?(_mp.side==='buy'?(_mpr.bid||_mpr.price):(_mpr.ask||_mpr.price)):_mp.openPrice;
         var _mcs=parseFloat(_mp.contractSize)||1;
         var _mpnl=_quoteToUsd(_mp.sym, (_mp.side==='buy'?_mcur-_mp.openPrice:_mp.openPrice-_mcur)*(parseFloat(_mp.qty)||0)*_mcs)+(parseFloat(_mp.swapTotal)||0);
-        var _fp2=function(n,d){return parseFloat(n||0).toFixed(d||2);};
+        var _fp2=function(n,d){return _txN(parseFloat(n||0),d||2);};
         var _se=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
         var _sc2=function(id,c){var e=document.getElementById(id);if(e)e.style.color=c;};
         _se('mPMCurPrice', _fp2(_mcur,_mdec));
-        _se('mPMPnl', (_mpnl>=0?'+':'')+('$'+_fp2(_mpnl)));
+        _se('mPMPnl', _txMoney(_mpnl,true));
         _sc2('mPMPnl', _mpnl>=0?'#2979ff':'#ef5350');
         _se('mPMCur', ((_LANGS[_curLang]||_LANGS.tr).currentLbl)+': '+_fp2(_mcur,_mdec));
       }
@@ -11436,7 +11481,7 @@ function mob(){ return _txIsMobile(); }
   function mQUpdate(){
     var sym=typeof curSym!=='undefined'?curSym:'';
     var lbl=document.getElementById('mSymLbl');
-    if(lbl && sym) lbl.textContent=sym;
+    if(lbl && sym) lbl.textContent=_txSymName(sym);
     var sc=(typeof symConfig!=='undefined'&&symConfig)?symConfig.find(function(s){return s.sym===sym;}):null;
     var dec=sc?parseInt(sc.decimals)||2:2;
     var _mwItemQ = (typeof MW_MAP !== 'undefined') ? MW_MAP[sym] : null;
@@ -11446,8 +11491,8 @@ function mob(){ return _txIsMobile(); }
     var bid=document.getElementById('mqBid');
     var ask=document.getElementById('mqAsk');
     var lot=document.getElementById('mqLot');
-    if(bid) bid.textContent=mid?(mid-sp/2).toFixed(dec):'—';
-    if(ask) ask.textContent=mid?(mid+sp/2).toFixed(dec):'—';
+    if(bid) bid.textContent=mid?_txN(mid-sp/2,dec):'—';
+    if(ask) ask.textContent=mid?_txN(mid+sp/2,dec):'—';
     if(lot) lot.textContent=_mqlot;
   }
   window.mQLA=function(d){
@@ -11499,7 +11544,7 @@ function mob(){ return _txIsMobile(); }
       var active=(typeof curSym!=='undefined'&&s.sym===curSym)?'active':'';
       var ico=(s.icon&&s.icon.trim()&&s.icon.trim().length<=2)?s.icon.trim():'';
       var dot=ico?ico:'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+(s.color||'#f0b90b')+';flex-shrink:0"></span>';
-      html+='<div class="msl-item '+active+'" data-sym="'+s.sym+'" onclick="mSymPick(this.dataset.sym)">'+dot+'<div><div>'+s.sym+'</div><div class="msl-full">'+(s.label||s.full||'')+'</div></div></div>';
+      html+='<div class="msl-item '+active+'" data-sym="'+s.sym+'" onclick="mSymPick(this.dataset.sym)">'+dot+'<div><div>'+_txSymName(s.sym)+'</div><div class="msl-full">'+_txSymFull(s.sym, s.label||s.full||'')+'</div></div></div>';
     }
     html+='<div class="msl-close" onclick="mSymClose()">✕ Kapat</div>';
     list.innerHTML=html;
@@ -11509,7 +11554,7 @@ function mob(){ return _txIsMobile(); }
     if(typeof switchSym==='function') switchSym(sym);
     else if(typeof mwSelect==='function') mwSelect(sym);
     var lbl=document.getElementById('mSymLbl');
-    if(lbl) lbl.textContent=sym;
+    if(lbl) lbl.textContent=_txSymName(sym);
     mSymClose();
     setTimeout(mQUpdate,200);
   };
@@ -11523,7 +11568,7 @@ function mob(){ return _txIsMobile(); }
     window.switchSym=function(sym){
       _origSwitchSym(sym);
       var lbl=document.getElementById('mSymLbl');
-      if(lbl) lbl.textContent=sym;
+      if(lbl) lbl.textContent=_txSymName(sym);
     };
   }
 
@@ -11531,6 +11576,7 @@ function mob(){ return _txIsMobile(); }
   window.mInit=function(){
     mShow();
     if(mob()) mFA();
+    setTimeout(_mSyncTab, 300);
   };
   // Sayfa yüklenince nav göster + mobilde piyasaları aç
   function _mStartup(){
@@ -11540,7 +11586,7 @@ function mob(){ return _txIsMobile(); }
     var _wait = function(n){
       if(window._mainInitDone){
         mGo('market', document.getElementById('mnM'));
-      } else if(n < 50) {
+      } else if(n < 600) {
         setTimeout(function(){ _wait(n+1); }, 100);
       }
     };
@@ -12189,5 +12235,239 @@ function txPrompt(opts){
   });
 })();
 </script>
+<script>
+// ═══ 2026-12-15 (F14): Hesap terimleri için kısa açıklama ═══════════════════
+// Masaüstünde etiketin üzerine gelince, telefonda etikete dokununca açıklama çıkar.
+// Etiketler data-lang ile çevrildiği için (textContent değişir) simge CSS ::after ile çizilir.
+(function(){
+  var G = {
+    tr: {
+      balance:   ['Bakiye', 'Kapanmış işlemlerden sonra hesabınızdaki para. Açık pozisyonların anlık kâr/zararı buna dahil değildir.'],
+      equity:    ['Varlık', 'Bakiye + açık pozisyonların anlık kâr/zararı. Hesabınızın şu anki gerçek değeridir.'],
+      margin:    ['Teminat', 'Açık pozisyonlarınızı tutabilmek için ayrılmış tutar.'],
+      freeMargin:['Serbest Teminat', 'Yeni işlem açmak için kullanabileceğiniz tutar (Varlık − Teminat).'],
+      openPnl:   ['Açık Kâr / Zarar', 'Açık pozisyonlarınızın şu anki toplam kâr/zararı. Pozisyon kapanınca bakiyeye eklenir.'],
+      marginLvl: ['Teminat Seviyesi', 'Varlığın teminata oranı (Varlık ÷ Teminat × 100). Bu oran düştükçe risk artar; stop-out seviyesine inerse pozisyonlar otomatik kapatılır.']
+    },
+    en: {
+      balance:   ['Balance', 'Money in your account after closed trades. Floating profit/loss of open positions is not included.'],
+      equity:    ['Equity', 'Balance + floating profit/loss of open positions — the current value of your account.'],
+      margin:    ['Margin', 'Amount set aside to keep your open positions.'],
+      freeMargin:['Free Margin', 'Amount available for new trades (Equity − Margin).'],
+      openPnl:   ['Open P/L', 'Current total profit/loss of your open positions. Added to balance when positions close.'],
+      marginLvl: ['Margin Level', 'Equity as a percentage of margin (Equity ÷ Margin × 100). The lower it gets, the higher the risk; at the stop-out level positions are closed automatically.']
+    }
+  };
+  var KEYMAP = { balance:'balance', balanceCaps:'balance', equity:'equity', equityCaps:'equity', margin:'margin', marginCaps:'margin',
+                 freeMargin:'freeMargin', freeMarginCaps:'freeMargin', openPnl:'openPnl', openPnlShort:'openPnl', marginLvl:'marginLvl', marginLvlCaps:'marginLvl' };
+  function lang(){ return (typeof _curLang!=='undefined' && G[_curLang]) ? _curLang : 'tr'; }
+  function apply(){
+    var sel = Object.keys(KEYMAP).map(function(k){ return '[data-lang="'+k+'"]'; }).join(',');
+    document.querySelectorAll(sel).forEach(function(el){
+      var g = G[lang()][KEYMAP[el.dataset.lang]]; if(!g) return;
+      el.classList.add('tx-term');
+      el.title = g[1];
+      el.dataset.termKey = KEYMAP[el.dataset.lang];
+    });
+  }
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('.tx-term') : null;
+    if(!el) return;
+    var g = G[lang()][el.dataset.termKey]; if(!g) return;
+    if(typeof showToast === 'function') showToast(g[0], g[1], 'info');
+  });
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+  // Dil değişince başlıklar da değişsin
+  setInterval(function(){ var l=lang(); if(l!==apply._l){ apply._l=l; apply(); } }, 1500);
+})();
+</script>
+<style>
+.tx-term { cursor:help; display:inline-flex; align-items:center; gap:4px; }
+.tx-term::after {
+  content:''; width:11px; height:11px; flex-shrink:0; opacity:.55; background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6M12 7.5v.01'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6M12 7.5v.01'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.tx-term:hover::after { opacity:.9; }
+/* 2026-12-15 (F15): telefonda grafik araç çubukları ekrana sığsın — sağdan kesilmesin */
+@media (max-width:768px), (pointer:coarse) and (max-height:520px) {
+  /* Üst çubuk: sembol + zaman dilimleri 1. satır, grafik tipi + çizim araçları 2. satır */
+  .chart-toolbar { flex-wrap: wrap !important; height: auto !important; overflow: visible !important; }
+  .chart-toolbar > .ct-intervals { flex: 1 1 auto; }
+  .chart-toolbar > .ct-intervals, .chart-toolbar > #mSymDrop { height: 34px !important; align-self: flex-start !important; }
+  .chart-toolbar { align-content: flex-start !important; }
+  .chart-toolbar > div:nth-last-child(2), .chart-toolbar > div:nth-last-child(3) { border-top: 1px solid var(--border); }
+  /* Gösterge çubuğu: daha sıkı aralık, Ayarlar yalnız simge */
+  .ind-btn { padding: 0 5px !important; gap: 4px !important; }
+  .ind-sep { margin: 0 1px !important; }
+  #indValueDisplay:empty { display: none !important; }
+  .ind-settings-btn { padding: 0 9px !important; }
+  .ind-settings-btn [data-lang="settingsBtn"] { display: none !important; }
+}
+@media (max-width:360px) {
+  .ind-btn { padding: 0 4px !important; }
+}
+</style>
+<style id="tx-polish">
+/* ═══ 2026-12-16 GÖRSEL KALİTE KATMANI (mobil) ═══════════════════════════════
+   Yalnız görünüm: yerleşim, akış ve tüm işlevler aynı. Kaldırmak için bu <style>
+   bloğunu silmek yeterli. Kapsam: mobil (max-width 768px) — masaüstü etkilenmez.
+   - Tek yazı ailesi (Inter), sayılar eşit genişlikte (tabular) → rakamlar kaymaz
+   - Daha sakin, oturaklı renkler; ince ve tutarlı çizgiler
+   - Tek buton sistemi: dolu SAT/AL, tutarlı çipler, 44px+ dokunma alanı
+   - Kart köşeleri ve boşluklar tek ölçüde (8 / 12 / 16)
+   ════════════════════════════════════════════════════════════════════════════ */
+@media (max-width:768px), (pointer:coarse) and (max-height:520px) {
+  :root {
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --mono: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  }
+  html:not([data-theme="light"]) {
+    --bg:      #0b0f16;
+    --panel:   #121824;
+    --panel2:  #19212e;
+    --border:  #222b3a;
+    --border2: #2e394b;
+    --text:    #ecf1f8;
+    --muted:   #98a3b3;
+    --faint:   #7a8596;
+    --buy:     #3a86ff;
+    --buy-dim: rgba(58,134,255,.14);
+    --sell:    #f0525f;
+    --sell-dim:rgba(240,82,95,.14);
+    --mwbid-bg:     rgba(240,82,95,.11);
+    --mwbid-text:   #ff8f98;
+    --mwbid-border: rgba(240,82,95,.0);
+    --mwask-bg:     rgba(58,134,255,.12);
+    --mwask-text:   #8fb8ff;
+    --mwask-border: rgba(58,134,255,.0);
+  }
+  html[data-theme="light"] { --buy-dim: rgba(41,121,255,.10); --sell-dim: rgba(239,83,80,.10); }
+
+  body { font-feature-settings: 'tnum' 1, 'cv11' 1, 'ss01' 1; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+  /* ── Üst çubuk ── */
+  .topbar { border-bottom: 1px solid var(--border) !important; }
+
+  /* ── Alt menü ── */
+  #mNav { background: rgba(11,15,22,.92) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--border) !important; }
+  html[data-theme="light"] #mNav { background: rgba(255,255,255,.92) !important; }
+  .mn-btn { font-size: 11px !important; font-weight: 500 !important; letter-spacing: 0 !important; gap: 4px !important; }
+  .mn-btn.on { font-weight: 600 !important; }
+  .mn-btn.on::after { left: 50% !important; right: auto !important; width: 28px; transform: translateX(-50%); height: 3px !important; border-radius: 0 0 3px 3px !important; }
+
+  /* ── Arama kutuları ── */
+  #mSrch, .mw-search-input, #mOtSymSearch {
+    background: var(--panel2) !important; border: 1px solid transparent !important; border-radius: var(--r-md) !important;
+    min-height: 44px; font-size: 15px !important; font-family: var(--sans) !important;
+  }
+  #mSrch:focus, .mw-search-input:focus, #mOtSymSearch:focus { border-color: var(--buy) !important; box-shadow: 0 0 0 3px var(--buy-dim) !important; }
+
+  /* ── Piyasalar listesi ── */
+  #mPanMarket .mw-group-header { background: var(--bg) !important; border-bottom: 1px solid var(--border) !important; }
+  #mPanMarket .mw-group-title { font-size: 11px !important; font-weight: 600 !important; letter-spacing: .08em !important; color: var(--muted) !important; }
+  #mPanMarket .mw-row { border-bottom: 1px solid var(--border) !important; padding-left: 14px !important; padding-right: 14px !important; }
+  #mPanMarket .mw-row.active-sym { background: rgba(240,185,11,.05) !important; border-left: 3px solid var(--accent) !important; }
+  #mPanMarket .mw-sym-name { font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+  #mPanMarket .mw-sym-full { font-size: 12px !important; color: var(--muted) !important; }
+  .mw-chg { background: none !important; padding: 0 !important; font-size: 11.5px !important; font-weight: 600 !important; font-family: var(--sans) !important; }
+  #mPanMarket .mw-bid, #mPanMarket .mw-ask {
+    width: 86px !important; min-height: 44px; padding: 0 !important;
+    display: inline-flex !important; align-items: center; justify-content: center;
+    border-radius: var(--r-sm) !important; border-color: transparent !important;
+    font-family: var(--sans) !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: -.01em;
+  }
+  #mPanMarket .mw-price-group { gap: 6px !important; }
+  #mPanMarket .mw-spd-badge {
+    bottom: -9px !important; background: var(--bg) !important; border: 1px solid var(--border2) !important;
+    color: var(--muted) !important; font-size: 10px !important; font-weight: 600 !important; padding: 1px 7px !important;
+  }
+
+  /* ── İşlem ekranı ── */
+  .m-phead { height: 52px !important; border-bottom: 1px solid var(--border) !important; }
+  .m-symchip { background: var(--panel2) !important; border: 1px solid var(--border) !important; border-radius: var(--r-md) !important;
+    font-family: var(--sans) !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; padding: 7px 12px !important; }
+  .m-sprchip { background: transparent !important; border: 1px solid var(--border2) !important; border-radius: var(--r-sm) !important;
+    font-family: var(--sans) !important; font-size: 12px !important; font-weight: 500 !important; color: var(--muted) !important; }
+  .m-prices { margin: 12px 14px 0 !important; gap: 10px !important; border: 0 !important; display: grid !important; grid-template-columns: 1fr 1fr; }
+  .m-side { background: var(--panel) !important; border: 1px solid var(--border) !important; border-radius: var(--r-lg) !important; padding: 14px 8px !important; }
+  .m-slbl { font-size: 11px !important; font-weight: 600 !important; letter-spacing: .08em !important; }
+  .m-sprc { font-family: var(--sans) !important; font-size: 26px !important; font-weight: 700 !important; letter-spacing: -.02em; }
+  .m-tbody { padding: 16px 14px !important; gap: 16px !important; }
+  .m-il, #mPanTrade .m-tbody > div > div:first-child:not([class]) { letter-spacing: .06em !important; }
+  .m-pr {
+    min-height: 36px; padding: 0 14px !important; display: inline-flex !important; align-items: center;
+    border-radius: var(--r-sm) !important; border: 1px solid var(--border) !important; background: var(--panel) !important;
+    color: var(--text) !important; font-family: var(--sans) !important; font-size: 13px !important; font-weight: 500 !important;
+  }
+  .m-pr.on { background: var(--buy-dim) !important; border-color: var(--buy) !important; color: #a9c9ff !important; font-weight: 600 !important; }
+  html[data-theme="light"] .m-pr.on { color: var(--buy) !important; }
+  .m-lot { border-radius: var(--r-md) !important; border: 1px solid var(--border) !important; background: var(--panel) !important; overflow: hidden; min-height: 52px; }
+  .m-lb { min-width: 52px; background: var(--panel2) !important; border: 0 !important; }
+  .m-li { font-family: var(--sans) !important; font-size: 18px !important; font-weight: 600 !important; }
+  .m-in { min-height: 46px; border-radius: var(--r-md) !important; border: 1px solid var(--border) !important; background: var(--panel) !important;
+    font-family: var(--sans) !important; font-size: 15px !important; }
+  .m-in:focus { border-color: var(--buy) !important; box-shadow: 0 0 0 3px var(--buy-dim) !important; }
+  .tx-margin-info.m { border-radius: var(--r-md) !important; background: var(--panel) !important; border: 1px solid var(--border) !important; padding: 10px 12px !important; }
+  .m-btns { gap: 10px !important; }
+  .m-bs, .m-bb {
+    min-height: 56px; border: 0 !important; border-radius: var(--r-lg) !important; color: #fff !important;
+    font-family: var(--sans) !important; font-size: 16px !important; font-weight: 700 !important; letter-spacing: .02em !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 16px -8px rgba(0,0,0,.6) !important;
+    transition: transform .12s ease, filter .12s ease !important;
+  }
+  .m-bs { background: linear-gradient(180deg, #f4636f 0%, #dc3f4d 100%) !important; }
+  .m-bb { background: linear-gradient(180deg, #4b93ff 0%, #2667e8 100%) !important; }
+  .m-bs:active, .m-bb:active { transform: scale(.98); filter: brightness(.95); }
+
+  /* Grafik altındaki hızlı işlem çubuğu — dolu SAT/AL, ortada lot */
+  #mQuickBar { border-top: 1px solid var(--border) !important; background: var(--bg) !important; padding: 6px 8px; gap: 8px !important; box-sizing: border-box; }
+  #mQuickBar > button { border: 0 !important; border-radius: var(--r-md) !important; color: #fff !important; font-family: var(--sans) !important; font-weight: 700 !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18) !important; }
+  #mQuickBar > button span { color: #fff !important; }
+  #mQuickBar > button[onclick*="sell"] { background: linear-gradient(180deg, #f4636f 0%, #dc3f4d 100%) !important; }
+  #mQuickBar > button[onclick*="buy"]  { background: linear-gradient(180deg, #4b93ff 0%, #2667e8 100%) !important; }
+  #mQuickBar > div { background: transparent !important; }
+
+  /* Hesap: "Para Yatır" birincil eylem */
+  #mPanAcc .m-abt[onclick*="'deposit'"] { background: linear-gradient(180deg, #4b93ff 0%, #2667e8 100%) !important; border: 0 !important; color: #fff !important; }
+  #mPanAcc .m-abt[onclick*="'deposit'"] svg { stroke: #fff !important; }
+
+  /* ── Pozisyonlar ── */
+  #mPanPos > div:first-child, #mPanAcc > div:nth-child(2) { border-bottom: 1px solid var(--border) !important; }
+  #mPSPnl, #mSPnl { font-family: var(--sans) !important; font-size: 30px !important; letter-spacing: -.02em; }
+  .m-tabs { border-bottom: 1px solid var(--border) !important; }
+  .m-tab { font-family: var(--sans) !important; font-size: 13px !important; font-weight: 600 !important; letter-spacing: .02em !important; min-height: 44px; }
+  .m-tab.on { border-bottom-width: 2px !important; }
+  .m-card { padding: 14px 16px !important; border-bottom: 1px solid var(--border) !important; }
+  .m-csym { font-family: var(--sans) !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+  .m-bdg { border-radius: 6px !important; font-family: var(--sans) !important; font-size: 10.5px !important; font-weight: 600 !important; padding: 2px 7px !important; letter-spacing: .02em !important; }
+  .m-cmeta, .m-ccur { font-family: var(--sans) !important; font-size: 12px !important; }
+  .m-cpnl { font-family: var(--sans) !important; font-size: 15px !important; font-weight: 600 !important; }
+
+  /* Hesap / Pozisyon özet satırları (satır içi stilleri sadeleştir) */
+  #mPanPos [style*="justify-content:space-between;padding:7px 16px"],
+  #mPanAcc [style*="justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--bg)"] {
+    padding: 11px 16px !important; border-bottom: 1px solid var(--border) !important;
+  }
+  #mPanPos [style*="justify-content:space-between"] > div:first-child,
+  #mPanAcc [style*="justify-content:space-between"] > div:first-child { font-family: var(--sans) !important; font-size: 13.5px !important; color: var(--muted) !important; }
+  #mPanPos [style*="justify-content:space-between"] > div:last-child,
+  #mPanAcc [style*="justify-content:space-between"] > div:last-child { font-family: var(--sans) !important; font-size: 14px !important; font-weight: 600 !important; }
+
+  /* ── Hesap menüsü ── */
+  .m-abt { border-radius: var(--r-md) !important; background: var(--panel) !important; border: 1px solid var(--border) !important;
+    min-height: 52px; font-family: var(--sans) !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
+  .m-abt svg { stroke-width: 1.75; }
+
+  /* ── Ortak: modal/çekim/yatırım pencereleri ── */
+  .wallet-method, .wallet-amount-input, .wallet-quick { border-radius: var(--r-md) !important; }
+  .wallet-amount-input { min-height: 46px; font-family: var(--sans) !important; }
+
+  /* Hareket azaltma tercihi */
+  @media (prefers-reduced-motion: reduce) { .m-bs, .m-bb { transition: none !important; } }
+}
+</style>
 </body>
 </html>

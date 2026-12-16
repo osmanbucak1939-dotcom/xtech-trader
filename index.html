@@ -1178,6 +1178,8 @@ function _authShow(sec) {
   }
   if(tabsRow) tabsRow.style.display='grid';
   if(f) f.style.display='none';
+  if(tl) tl.classList.toggle('on', sec === 'login');      // 2026-12-16: yeni tema sekme vurgusu
+  if(tr) tr.classList.toggle('on', sec !== 'login');
   if(sec === 'login') {
     if(l) l.style.display='block';
     if(r) r.style.display='none';
@@ -4857,6 +4859,14 @@ function _txHLMarketWatch(){
 }
 setInterval(_txHLMarketWatch, 2000);
 
+// 2026-12-16: emir yolda iken SAT/AL butonları "işleniyor" görünür ve basılamaz.
+// Müşteri basışının alındığını hemen görür; yanıt beklerken tekrar basıp çift işlem açamaz.
+function _txOrderBusy(on){
+  window._txOrderInFlight = !!on;
+  clearTimeout(window._txOrderBusyT);
+  if(on) window._txOrderBusyT = setTimeout(function(){ _txOrderBusy(false); }, 15000);
+  try{ document.querySelectorAll('.m-bs, .m-bb, #mQuickBar > button, .btn-sell, .btn-buy').forEach(function(b){ b.classList.toggle('tx-busy', !!on); }); }catch(e){}
+}
 function placeOrder(side) {
   if(window._readOnly){ var _ro2=(typeof _LANGS!=='undefined'&&typeof _curLang!=='undefined'?(_LANGS[_curLang]||_LANGS.tr):null); showToast(_ro2?_ro2.readOnlyTitle:'İzleyici Modu', _ro2?_ro2.readOnlyNoTrade:'Bu modda işlem açamazsınız.'); return; }
 
@@ -4869,6 +4879,8 @@ function placeOrder(side) {
   if(window._placingOrder) { console.warn('[placeOrder] zaten işlem gönderiliyor, tekrar çağrı yoksayıldı'); return; }
   window._placingOrder = true;
   setTimeout(function(){ window._placingOrder = false; }, 1500);
+  // 2026-12-16: sunucuya giden emir yanıtlanana kadar ikinci emir gönderilmez (çift işlem önlemi)
+  if(window._txOrderInFlight){ window._placingOrder = false; showToast('İşlem gönderiliyor','Önceki emriniz işleniyor, lütfen bekleyin…'); return; }
 
   // Trading group symbolWhitelist kontrolü (hard block)
   if(typeof canTradeSymbol === 'function' && _cu) {
@@ -5113,17 +5125,20 @@ function placeOrder(side) {
     // Cihazdaki ön kontroller (yukarıda) yalnız hızlı uyarı içindi; asıl karar sunucunun.
     if(_commission > 0) balance += _commission;   // yerel ön-düşümü geri al (bakiyeyi sunucu yazar)
     var _apiSym = curSym, _apiQty = qty;
+    _txOrderBusy(true);
     _txApiPost('/api/order', { sym:_apiSym, side:side, qty:_apiQty, sl:sl, tp:tp, spread:_spread, device:detectDevice(),
       label:(function(){ for(var _si=0;_si<SYMS.length;_si++){ if(SYMS[_si].sym===_apiSym) return SYMS[_si].label; } return _apiSym; })() })
       .then(function(j){
-        if(!j || !j.ok){ _txApiFail(j); return; }
+        _txOrderBusy(false);
+        if(!j || !j.ok){ window._txAfterOrderOk = null; _txApiFail(j); return; }
         if(!positions.some(function(x){ return String(x.id)===String(j.pos.id); })) positions.push(j.pos);
         try{ localStorage.setItem('tx_pos', JSON.stringify(positions)); }catch(e){}
         renderPositions(); updateAccount();
         var _sl0 = j.pos.side === 'buy' ? '▲ ALIM' : '▼ SATIM';
         var _teL0=(typeof _LANGS!=='undefined'&&typeof _curLang!=='undefined'?(_LANGS[_curLang]||_LANGS.tr):null);
+        if(typeof window._txAfterOrderOk==='function'){ var _ao=window._txAfterOrderOk; window._txAfterOrderOk=null; try{ _ao(); }catch(e){} }
         showToast(_sl0+' '+(_teL0?_teL0.executedSuffix:'Gerçekleşti'), j.pos.qty+' '+String(j.pos.sym).replace('USDT','')+' @ $'+fp(j.pos.openPrice));
-      }).catch(function(e){ _txApiFail(null); });
+      }).catch(function(e){ _txOrderBusy(false); window._txAfterOrderOk = null; _txApiFail(null); });
     var _q0=document.getElementById('ordQty'); if(_q0) _q0.value='';
     var _s0=document.getElementById('ordSL'); if(_s0) _s0.value='';
     var _t0=document.getElementById('ordTP'); if(_t0) _t0.value='';
@@ -6992,13 +7007,14 @@ function openWallet(tab) {
     var panel = ov.querySelector('.wallet-panel');
     // Mobilde JS ile style uygula
     if(_txIsMobile()) {
-      ov.style.alignItems = 'flex-end';
-      ov.style.padding = '0';
-      panel.style.width = '100vw';
-      panel.style.maxWidth = '100vw';
-      panel.style.borderRadius = '14px 14px 0 0';
-      panel.style.marginBottom = '62px';
-      panel.style.maxHeight = 'calc(88vh - 62px)';
+      // 2026-12-16: alttan açılan şerit yerine ekranın ortasında kart
+      ov.style.alignItems = 'center';
+      ov.style.padding = '12px';
+      panel.style.width = '100%';
+      panel.style.maxWidth = '480px';
+      panel.style.borderRadius = '16px';
+      panel.style.marginBottom = '0';
+      panel.style.maxHeight = 'calc(100dvh - 96px)';
     } else {
       ov.style.alignItems = '';
       ov.style.padding = '';
@@ -7050,6 +7066,19 @@ function renderWalletHistory() {
     var tp = L ? {deposit:L.txDeposit,withdraw:L.txWithdraw,bonus_in:L.txBonusIn,bonus_out:L.txBonusOut}
                : {deposit:'Para Yatırım',withdraw:'Para Çekim',bonus_in:'Bonus Eklendi',bonus_out:'Bonus Çıkarıldı'};
     var cl = {deposit:'#2979ff',withdraw:'#ef5350',bonus_in:'#f5c518',bonus_out:'#f5a623'};
+    if(_txIsMobile()){
+      if(!log || !log.length){ el.innerHTML = '<div class="txh-empty">'+(L?L.noTxYet:'Henüz işlem yok')+'</div>'; return; }
+      var _srt = log.slice().sort(function(a,b){ return parseFinlogDate(b.date) - parseFinlogDate(a.date); });
+      el.innerHTML = '<div class="txh-list">' + _srt.map(function(l){
+        var _sg = (l.type==='deposit'||l.type==='bonus_in') ? '+' : '-';
+        var _c = cl[l.type]||'var(--muted)';
+        return '<div class="txh-item"><div class="txh-l"><div class="txh-type" style="color:'+_c+'">'+(tp[l.type]||l.type)+'</div>'
+          + '<div class="txh-date">'+(l.date ? fmtDate(l.date) : '—')+'</div>'
+          + (l.note ? '<div class="txh-note">'+String(l.note).replace(/</g,'&lt;')+'</div>' : '')
+          + '</div><div class="txh-amt" style="color:'+_c+'">'+_sg+'$'+_txN(parseFloat(l.amount||0),2)+'</div></div>';
+      }).join('') + '</div>';
+      return;
+    }
     var rows = '';
     if(!log || !log.length) {
       rows = '<tr><td colspan="4" style="padding:24px;text-align:center;color:var(--faint);font-family:var(--mono);font-size:12px;">'+(L?L.noTxYet:'Henüz işlem yok')+'</td></tr>';
@@ -8732,6 +8761,8 @@ function _txBridgeCleanup(){
 }
 function _txApplyBridgePrice(sym, price, chg){
   if(!sym || sym.charAt(0)==='_') return;
+  // 2026-12-16: kripto köprüden de gelir; cihaz Binance'e doğrudan bağlıysa köprüdeki kopya yok sayılır (iki kaynak titremesin)
+  if(/USDT$/.test(sym) && window._txBnLastAt && (Date.now() - window._txBnLastAt) < 5000) return;
   if(!(price>0)) return;
   // Günlük değişim (köprü endeksler için gönderir) → fiyat aynı kalsa bile güncelle
   if(chg!==undefined && chg!==null && !isNaN(parseFloat(chg))){
@@ -8823,8 +8854,11 @@ function _txStartCrypto(){
   var bnSyms = ['btcusdt','ethusdt','solusdt','bnbusdt','xrpusdt',
                 'adausdt','dogeusdt','avaxusdt','dotusdt','linkusdt',
                 'cakeusdt','celousdt','chzusdt','compusdt'];
-  var bnUrl = 'wss://stream.binance.com:9443/stream?streams=' +
-              bnSyms.map(function(s){return s+'@bookTicker';}).join('/');
+  // 2026-12-16: bazı mobil operatörler/ağlar 9443 portunu engelliyor → sırayla 443 ve
+  // Binance'in herkese açık veri adresi denenir. Hiçbiri olmazsa fiyat köprüden gelir.
+  var _bnHosts = ['wss://stream.binance.com:9443','wss://stream.binance.com:443','wss://data-stream.binance.vision'];
+  var _bnHi = 0, _bnGot = false;
+  var bnPath = '/stream?streams=' + bnSyms.map(function(s){return s+'@bookTicker';}).join('/');
   function _push(){
     var syms = Object.keys(_txBnBuf);
     for(var i=0;i<syms.length;i++){ try { txApplyPrice(syms[i], _txBnBuf[syms[i]]); } catch(e){} }
@@ -8833,16 +8867,17 @@ function _txStartCrypto(){
   function _open(){
     if(!_txBnActive) return;
     if(_txBnWs){ try{ _txBnWs.onmessage=_txBnWs.onclose=_txBnWs.onerror=null; if(_txBnWs.readyState===1) _txBnWs.close(); }catch(e){} }
-    _txBnWs = new WebSocket(bnUrl);
+    _bnGot = false;
+    _txBnWs = new WebSocket(_bnHosts[_bnHi % _bnHosts.length] + bnPath);
     _txBnWs.onmessage = function(e){
       try {
         var d = JSON.parse(e.data).data || JSON.parse(e.data);
         var sym = (d.s||'').toUpperCase();
         var mid = (parseFloat(d.b)+parseFloat(d.a))/2;
-        if(sym && mid>0){ _txBnBuf[sym]=mid; if(!_txBnTimer) _txBnTimer=setTimeout(_push,300); }
+        if(sym && mid>0){ _bnGot = true; window._txBnLastAt = Date.now(); _txBnBuf[sym]=mid; if(!_txBnTimer) _txBnTimer=setTimeout(_push,300); }
       } catch(ex){}
     };
-    _txBnWs.onclose = function(){ if(_txBnActive) setTimeout(_open, 3000); };
+    _txBnWs.onclose = function(){ if(!_bnGot) _bnHi++; if(_txBnActive) setTimeout(_open, 3000); };
     _txBnWs.onerror = function(){};   // onclose yeniden dener; close() çağırma
   }
   _open();
@@ -10852,7 +10887,8 @@ function mob(){ return _txIsMobile(); }
     if(typeof placeOrder==='function') placeOrder(side);
     var sle=document.getElementById('mSL'); if(sle) sle.value='';
     var tpe=document.getElementById('mTP'); if(tpe) tpe.value='';
-    setTimeout(function(){ mGo('pos',document.getElementById('mnP')); },300);
+    if(typeof _txApiOn==='function' && _txApiOn()) window._txAfterOrderOk = function(){ mGo('pos',document.getElementById('mnP')); };
+    else setTimeout(function(){ mGo('pos',document.getElementById('mnP')); },300);
   };
 
   // Pozisyonlar
@@ -11007,7 +11043,7 @@ function mob(){ return _txIsMobile(); }
       balanceCaps:'BAKİYE', equityCaps:'VARLIK', marginCaps:'TEMİNAT', freeMarginCaps:'SERBEST TEMİNAT',
       openPnlShort:'AÇIK K/Z', marginLvlCaps:'TEMİNAT SEVİYESİ', noFinanceTxYet:'Henüz finansal işlem yok',
       sideLbl:'Yön', amountLbl:'Miktar', dateTimeLbl:'Tarih/Saat', closeLbl:'Kapat', pnlLbl:'K/Z',
-      dateTimeLbl2:'Zaman', histOpenTimeLbl:'Açılış Zamanı', histCloseTimeLbl:'Kapanış Zamanı', pnlDollarLbl:'K/Z $', reasonLbl:'Sebep', noHistDesktop:'İşlem geçmişi boş',
+      dateTimeLbl2:'Zaman', commissionLbl:'Komisyon', histOpenTimeLbl:'Açılış Zamanı', histCloseTimeLbl:'Kapanış Zamanı', pnlDollarLbl:'K/Z $', reasonLbl:'Sebep', noHistDesktop:'İşlem geçmişi boş',
       typeLbl2:'Tür', actionLbl:'İşlem',
       catBist:'BİST', catForex:'PARİTELER (FOREX)', catCommodity:'EMTİALAR',
       catIndices:'ENDEKSLER', catCrypto:'KRİPTO', catStocks:'HİSSELER', catFav:'FAVORİLER',
@@ -11082,7 +11118,7 @@ function mob(){ return _txIsMobile(); }
       balanceCaps:'BALANCE', equityCaps:'EQUITY', marginCaps:'MARGIN', freeMarginCaps:'FREE MARGIN',
       openPnlShort:'OPEN P&L', marginLvlCaps:'MARGIN LEVEL', noFinanceTxYet:'No financial transactions yet',
       sideLbl:'Side', amountLbl:'Amount', dateTimeLbl:'Date/Time', closeLbl:'Close', pnlLbl:'P&L',
-      dateTimeLbl2:'Time', histOpenTimeLbl:'Open Time', histCloseTimeLbl:'Close Time', pnlDollarLbl:'P&L $', reasonLbl:'Reason', noHistDesktop:'No trade history',
+      dateTimeLbl2:'Time', commissionLbl:'Commission', histOpenTimeLbl:'Open Time', histCloseTimeLbl:'Close Time', pnlDollarLbl:'P&L $', reasonLbl:'Reason', noHistDesktop:'No trade history',
       typeLbl2:'Type', actionLbl:'Action',
       catBist:'BIST', catForex:'FOREX PAIRS', catCommodity:'COMMODITIES',
       catIndices:'INDICES', catCrypto:'CRYPTO', catStocks:'STOCKS', catFav:'FAVORITES',
@@ -11183,10 +11219,25 @@ function mob(){ return _txIsMobile(); }
   // ── POZİSYON DETAY MODAL ──────────────────────────
   var _mPosId = null;
 
+  // 2026-12-16: kapalı işlem detayı Parçalı Kapat / SL-TP satırlarını gizliyordu ve açık pozisyon
+  // detayında GERİ AÇILMIYORDU → kapalı bir işleme baktıktan sonra açık pozisyonda Parçalı Kapat görünmüyordu.
+  function _mPMCostLbl(closed){
+    var v=document.getElementById('mPMCost'); var lb=v && v.previousElementSibling; if(!lb) return;
+    var _L=(typeof _LANGS!=='undefined' && (_LANGS[_curLang]||_LANGS.tr)) || {};
+    if(closed){ lb.setAttribute('data-lang','commissionLbl'); lb.textContent=_L.commissionLbl||'Komisyon'; lb.classList.remove('tx-term'); lb.removeAttribute('title'); delete lb.dataset.termKey; }
+    else if(lb.getAttribute('data-lang')!=='margin'){ lb.setAttribute('data-lang','margin'); lb.textContent=_L.margin||'Teminat'; lb.classList.add('tx-term'); lb.dataset.termKey='margin'; }
+  }
+  function _mPMRows(open){
+    var pr=document.getElementById('mPMPartialRow'); if(pr) pr.style.display = open ? 'flex' : 'none';
+    var cb=document.getElementById('mPMCloseBtn'); if(cb) cb.style.display = open ? 'block' : 'none';
+    var sl=document.getElementById('mPMSLInput'); var row = sl && sl.parentElement && sl.parentElement.parentElement;
+    if(row) row.style.display = open ? 'grid' : 'none';
+  }
   window.mPosDetail = function(id) {
     var pos = (typeof positions!=='undefined'?positions:[]).find(function(p){return p.id===id;});
     if(!pos) return;
     _mPosId = id;
+    _mPMRows(true);
     var sc = (typeof symConfig!=='undefined'&&symConfig)?symConfig.find(function(s){return s.sym===pos.sym;}):null;
     var dec = sc?parseInt(sc.decimals)||2:2;
     var cur = (typeof prices!=='undefined'&&prices[pos.sym])?prices[pos.sym].price:pos.openPrice;
@@ -11206,10 +11257,11 @@ function mob(){ return _txIsMobile(); }
     set('mPMCurPrice', fp2(cur,dec));
     var curLbl2=document.getElementById('mPMCurLabel'); if(curLbl2) curLbl2.textContent=(_LANGS[_curLang]||_LANGS.tr).currentLbl;
     set('mPMLot', pos.qty);
+    _mPMCostLbl(false);
     set('mPMCost', pos.cost?'$'+fp2(pos.cost):'—');
     set('mPMSL', pos.sl?fp2(pos.sl,dec):'—');
     set('mPMTP', pos.tp?fp2(pos.tp,dec):'—');
-    set('mPMSwap', pos.swapTotal?'$'+fp2(pos.swapTotal):'$0.00');
+    set('mPMSwap', pos.swapTotal?'$'+fp2(pos.swapTotal):'$0,00');
     set('mPMTime', dt);
     // Input'ları doldur
     var slIn=document.getElementById('mPMSLInput'); if(slIn) slIn.value=pos.sl||'';
@@ -11250,10 +11302,12 @@ function mob(){ return _txIsMobile(); }
     set('mPMCurPrice', fp2(_cp,dec));
     var curLbl=document.getElementById('mPMCurLabel'); if(curLbl) curLbl.textContent=(_LANGS[_curLang]||_LANGS.tr).closedLbl;
     set('mPMLot', h.qty);
-    set('mPMCost', '—');
+    // 2026-12-16: kapalı işlemde teminat yok → yerine ödenen komisyon
+    _mPMCostLbl(true);
+    set('mPMCost', '$'+fp2(Math.abs(parseFloat(h.commission)||0)));
     set('mPMSL', h.sl?fp2(h.sl,dec):'—');
     set('mPMTP', h.tp?fp2(h.tp,dec):'—');
-    set('mPMSwap', h.swapTotal?'$'+fp2(h.swapTotal):'$0.00');
+    set('mPMSwap', h.swapTotal?'$'+fp2(h.swapTotal):'$0,00');
     set('mPMTime', dtOpen+' → '+dt);
     var slIn=document.getElementById('mPMSLInput'); if(slIn) slIn.value='';
     var tpIn=document.getElementById('mPMTPInput'); if(tpIn) tpIn.value='';
@@ -11261,6 +11315,7 @@ function mob(){ return _txIsMobile(); }
     var closeBtn=document.getElementById('mPMCloseBtn');
     if(closeBtn) closeBtn.style.display='none';
     var _prow=document.getElementById('mPMPartialRow'); if(_prow) _prow.style.display='none';
+    _mPMRows(false);
     var modal=document.getElementById('mPosModal');
     if(modal){ modal.style.display='flex'; }
   };
@@ -11277,8 +11332,7 @@ function mob(){ return _txIsMobile(); }
   window.mPosModalClose = function(){
     var modal=document.getElementById('mPosModal');
     if(modal) modal.style.display='none';
-    var closeBtn=document.getElementById('mPMCloseBtn');
-    if(closeBtn) closeBtn.style.display='block';
+    _mPMRows(true);
     _mPosId=null;
   };
 
@@ -12465,8 +12519,175 @@ function txPrompt(opts){
   .wallet-method, .wallet-amount-input, .wallet-quick { border-radius: var(--r-md) !important; }
   .wallet-amount-input { min-height: 46px; font-family: var(--sans) !important; }
 
+
+  /* ── 2026-12-16 (2) Bildirim kutusu: ekrana sığsın, satır kırılsın ── */
+  .toast { left: 12px !important; right: 12px !important; width: auto !important; max-width: none !important;
+    transform: translateY(60px) !important; white-space: normal !important; overflow-wrap: anywhere;
+    bottom: calc(76px + var(--safe-bottom, 0px)) !important; border-radius: var(--r-md) !important; padding: 12px 14px !important;
+    font-size: 13px !important; line-height: 1.45; background: var(--panel2) !important; border: 1px solid var(--border2) !important;
+    box-shadow: 0 12px 32px -12px rgba(0,0,0,.6); }
+  .toast.show { transform: translateY(0) !important; }
+  .toast .tt { font-size: 14px !important; margin-bottom: 3px !important; }
+
+  /* ── Para işlemleri penceresi (ortada kart) ── */
+  .wallet-overlay { background: rgba(5,8,12,.62) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    align-items: center !important; justify-content: center !important; padding: 12px !important; box-sizing: border-box; }
+  .wallet-panel { width: 100% !important; max-width: 480px !important; max-height: calc(100dvh - 96px) !important; margin: 0 !important; border-radius: 16px !important;
+    background: var(--panel) !important; border: 1px solid var(--border2) !important; overflow: hidden; overflow-x: hidden !important;
+    box-shadow: 0 24px 60px -20px rgba(0,0,0,.7) !important; }
+  .wallet-header { padding: 14px 16px !important; border-bottom: 1px solid var(--border) !important; }
+  .wallet-title { color: var(--text) !important; font-size: 15px !important; letter-spacing: 0 !important; font-weight: 700 !important; text-transform: none; }
+  .wallet-close { width: 36px; height: 36px; padding: 0 !important; border-radius: 10px !important; border: 1px solid var(--border2) !important; font-size: 14px !important; }
+  .wallet-tabs { padding: 6px; gap: 4px; border-bottom: 1px solid var(--border) !important; }
+  .wallet-tab { border: 0 !important; border-radius: 10px !important; padding: 10px 6px !important; font-size: 13px !important; font-weight: 600 !important; color: var(--muted) !important; }
+  .wallet-tab.active { background: var(--buy-dim) !important; color: #a9c9ff !important; }
+  html[data-theme="light"] .wallet-tab.active { color: var(--buy) !important; }
+  .wallet-body { padding: 16px !important; overflow-x: hidden !important; }
+  .wallet-body > .wallet-section > div:first-child:not([class]) { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .06em !important; }
+  .wallet-method { border-radius: var(--r-md) !important; background: var(--panel2) !important; border: 1px solid var(--border) !important; }
+  .wallet-method.selected { border-color: var(--buy) !important; background: var(--buy-dim) !important; }
+  .wallet-method-name { font-size: 13px !important; font-weight: 600 !important; }
+  .wallet-info-box { border-radius: var(--r-md) !important; background: var(--panel2) !important; border: 1px solid var(--border) !important; }
+  .wallet-info-row { font-size: 13px !important; }
+  .wallet-amount-input, .wallet-body input[type="text"], .wallet-body input[type="number"], .wallet-body textarea {
+    background: var(--panel2) !important; border: 1px solid var(--border) !important; border-radius: var(--r-md) !important;
+    min-height: 46px; font-size: 15px !important; font-family: var(--sans) !important; box-sizing: border-box; max-width: 100%; }
+  .wallet-amount-row { min-width: 0; }
+  .wallet-amount-row > .wallet-amount-input { min-width: 0; width: 0; flex: 1 1 auto; }
+  .wallet-currency-badge, .wd-cur { border-radius: var(--r-md) !important; }
+  .wallet-currency-badge { display: flex; align-items: center; color: var(--text) !important; background: var(--panel2) !important; }
+  .wd-cur button { min-height: 46px; padding: 0 12px !important; font-size: 13px !important; }
+  .wd-cur button.on { background: var(--buy) !important; color: #fff !important; }
+  .wallet-quick { border-radius: 10px !important; padding: 8px 12px !important; font-size: 13px !important; background: var(--panel2) !important; }
+  .wallet-note { border-radius: var(--r-md) !important; font-size: 12.5px !important; line-height: 1.55 !important;
+    background: rgba(58,134,255,.07) !important; border: 1px solid rgba(58,134,255,.18) !important; }
+  .wallet-submit { min-height: 52px; border-radius: var(--r-md) !important; font-size: 15px !important; font-weight: 700 !important;
+    background: linear-gradient(180deg, #4b93ff 0%, #2667e8 100%) !important; color: #fff !important; border: 0 !important; }
+  #ws-history { max-height: none !important; }
+
+  /* Finans geçmişi — kart listesi */
+  .txh-list { display: flex; flex-direction: column; gap: 8px; }
+  .txh-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: var(--r-md); }
+  .txh-l { flex: 1; min-width: 0; }
+  .txh-type { font-size: 14px; font-weight: 600; }
+  .txh-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .txh-note { font-size: 12px; color: var(--faint); margin-top: 4px; overflow-wrap: anywhere; }
+  .txh-amt { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .txh-empty { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  /* ── Pozisyon detayı (ortada kart, yeni tema) ── */
+  /* Tam ekran detay sayfası (küçük pencere değil) */
+  #mPosModal { align-items: stretch !important; justify-content: stretch !important; padding: 0 !important; background: var(--bg) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  #mPosModal > div { width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important;
+    border-radius: 0 !important; border: 0 !important; background: var(--bg) !important; overflow: hidden;
+    padding-top: var(--safe-top, 0px); padding-bottom: var(--safe-bottom, 0px); box-sizing: border-box; }
+  #mPosModal > div > div:first-child { min-height: 64px; }
+  #mPosModal > div > div:nth-child(2) { padding-bottom: 8px; }
+  #mPosModal > div > div:first-child { padding: 14px 16px !important; border-bottom: 1px solid var(--border) !important; }
+  #mPMSym { font-family: var(--sans) !important; font-size: 16px !important; }
+  #mPMType, #mPMCur { font-family: var(--sans) !important; font-size: 12px !important; color: var(--muted) !important; }
+  #mPMPnl { font-family: var(--sans) !important; font-size: 20px !important; }
+  #mPosModal button[onclick="mPosModalClose()"] { width: 36px; height: 36px; border-radius: 10px !important; border: 1px solid var(--border2) !important; background: transparent !important; }
+  #mPosModal [style*="grid-template-columns:repeat(4,1fr)"] { grid-template-columns: repeat(2,1fr) !important; gap: 8px !important; background: transparent !important;
+    margin: 12px !important; border-radius: 0 !important; }
+  #mPosModal [style*="grid-template-columns:repeat(4,1fr)"] > div { background: var(--panel2) !important; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px !important; }
+  #mPosModal [style*="grid-template-columns:repeat(4,1fr)"] > div > div:first-child { font-family: var(--sans) !important; font-size: 11.5px !important; }
+  #mPosModal [style*="grid-template-columns:repeat(4,1fr)"] > div > div:last-child { font-family: var(--sans) !important; font-size: 14px !important; font-weight: 600 !important; }
+  #mPosModal [style*="grid-template-columns:1fr 1fr 1fr"] { margin: 0 12px 12px !important; gap: 8px !important; }
+  #mPosModal input { min-height: 44px; border-radius: 10px !important; background: var(--panel2) !important; font-family: var(--sans) !important; font-size: 15px !important; }
+  #mPosModal button[onclick="mPosUpdate()"] { min-height: 44px; background: linear-gradient(180deg, #4b93ff 0%, #2667e8 100%) !important; border: 0 !important;
+    color: #fff !important; font-family: var(--sans) !important; font-weight: 700 !important; border-radius: 10px !important; }
+  #mPosModal > div > div:last-child { padding: 12px !important; border-top: 1px solid var(--border) !important; }
+  #mPosModal button[onclick="mPosPartial()"] { min-height: 44px; border-radius: 10px !important; font-family: var(--sans) !important; font-weight: 600 !important; }
+  #mPMCloseBtn { min-height: 50px; border-radius: 12px !important; border: 0 !important; color: #fff !important; font-family: var(--sans) !important; font-weight: 700 !important;
+    font-size: 15px !important; background: linear-gradient(180deg, #f4636f 0%, #dc3f4d 100%) !important; }
+  #mPMCloseBtn * { color: #fff !important; }
+
+  /* ── KYC ── */
+  .kyc-modal { align-items: center !important; justify-content: center !important; padding: 12px; box-sizing: border-box; background: rgba(5,8,12,.62) !important;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .kyc-box { width: 100% !important; max-width: 480px !important; border-radius: 16px !important; background: var(--panel) !important; border: 1px solid var(--border2) !important;
+    padding: 18px 16px !important; max-height: calc(100dvh - 96px); overflow-y: auto; box-sizing: border-box; box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); }
+  .kyc-title { color: var(--text) !important; font-size: 16px !important; margin-bottom: 0 !important; letter-spacing: 0 !important; }
+  .kyc-box > div:first-child button { width: 36px; height: 36px; border-radius: 10px !important; border: 1px solid var(--border2) !important; font-size: 14px !important; }
+  .kyc-step { display: grid !important; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 8px; align-items: center;
+    padding: 14px !important; border-radius: var(--r-md) !important; background: var(--panel2) !important; border: 1px solid var(--border) !important; margin-bottom: 10px !important; }
+  .kyc-step-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--buy-dim); color: var(--buy); display: flex !important; align-items: center; justify-content: center; grid-row: 1 / span 2; }
+  .kyc-step-title { font-size: 14px !important; font-weight: 600 !important; }
+  .kyc-step-desc { font-size: 12.5px !important; }
+  .kyc-step-status { grid-column: 2; justify-self: start; font-size: 12px !important; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); }
+  .kyc-step-status.done { background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.3); color: #4ade80 !important; }
+  .kyc-step-status.pending { background: rgba(240,185,11,.1); border-color: rgba(240,185,11,.3); }
+  .kyc-step-status.rejected { background: var(--sell-dim); border-color: rgba(240,82,95,.35); }
+
+
+  /* ── 2026-12-16 (3) İşlem ekranı tek ekrana sığsın (Chrome adres çubuğu dahil) ── */
+  #mPanTrade .m-phead { height: 46px !important; }
+  #mPanTrade .m-symchip { padding: 5px 10px !important; }
+  #mPanTrade > div:nth-of-type(2) { padding: 8px 14px 0 !important; }
+  #mOtSymSearch { min-height: 40px !important; padding: 8px 14px !important; }
+  #mPanTrade .m-prices { margin: 8px 14px 0 !important; gap: 8px !important; background: transparent !important; border: 0 !important; }
+  #mPanTrade .m-side { padding: 8px 8px !important; }
+  #mPanTrade .m-sprc { font-size: 23px !important; }
+  #mPanTrade .m-tbody { padding: 10px 14px 0 !important; gap: 10px !important; }
+  #mOrdTypeRow > div:first-child { margin-bottom: 6px !important; }
+  #mOrdTypeRow > div:last-child { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+  #mOrdTypeRow > div:last-child::-webkit-scrollbar { display: none; }
+  #mOrdTypeRow .m-pr { flex-shrink: 0; min-height: 34px; }
+  #mPanTrade .m-lot { min-height: 46px; }
+  #mPanTrade .m-prs .m-pr { min-height: 32px; }
+  #mPanTrade .tx-margin-info.m { padding: 8px 12px !important; }
+  #mPanTrade .m-in { min-height: 42px; }
+  #mPanTrade .m-il { margin-bottom: 0 !important; }
+  /* SAT/AL her zaman görünür: kaydırma gerekse bile panelin altına yapışık */
+  #mPanTrade .m-btns { position: sticky; bottom: 0; z-index: 3; background: var(--bg); margin: 0 -14px; padding: 8px 14px 10px; }
+  #mPanTrade .m-bs, #mPanTrade .m-bb { min-height: 50px; }
+
   /* Hareket azaltma tercihi */
   @media (prefers-reduced-motion: reduce) { .m-bs, .m-bb { transition: none !important; } }
+}
+
+/* 2026-12-16: emir gönderilirken SAT/AL "işleniyor" (masaüstü + mobil) */
+.tx-busy { pointer-events: none !important; opacity: .6 !important; position: relative; }
+.tx-busy::after { content: ''; position: absolute; top: 50%; right: 14px; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: txspin .7s linear infinite; }
+@keyframes txspin { to { transform: rotate(360deg); } }
+/* Çift dokunma yakınlaştırması tıklamayı yutmasın (iOS) */
+button, .m-pr, .mw-bid, .mw-ask, .mn-btn, .m-abt, .m-card, .wallet-tab, .wallet-method { touch-action: manipulation; }
+
+/* ═══ 2026-12-16 GİRİŞ EKRANI (masaüstü + mobil) ═══ */
+#authOverlay { background: radial-gradient(120% 80% at 50% 0%, #13203a 0%, #0b0f16 55%, #080b11 100%) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 16px; box-sizing: border-box; overflow-y: auto; }
+html[data-theme="light"] #authOverlay { background: radial-gradient(120% 80% at 50% 0%, #e7eefc 0%, #f4f6fa 60%) !important; }
+#authOverlay > div { width: 400px !important; max-width: 100% !important; border-radius: 20px !important; background: var(--panel) !important;
+  border: 1px solid var(--border2) !important; box-shadow: 0 30px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.02) inset !important; margin: auto; }
+#authOverlay, #authOverlay * { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+#authOverlay > div > div:first-child { padding: 28px 24px 0 !important; }
+#authOverlay > div > div:first-child > div:nth-child(2) { font-size: 11px !important; letter-spacing: .22em !important; color: var(--muted) !important; margin-bottom: 22px !important; }
+#authOverlay > div > div:first-child > div:nth-child(3) { border: 0 !important; background: var(--panel2); border-radius: 12px; padding: 4px; gap: 4px; }
+#tab-login, #tab-register { border: 0 !important; border-radius: 9px; padding: 10px !important; font-size: 14px !important; font-weight: 600 !important;
+  color: var(--muted) !important; transition: background .15s, color .15s; }
+#tab-login.on, #tab-register.on { background: var(--panel) !important; color: var(--text) !important; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+#sec-login, #sec-register, #sec-forgot { padding: 22px 24px 26px !important; }
+#authOverlay [data-lang$="Lbl"], #authOverlay [data-lang$="Lbl2"] { font-size: 12px !important; font-weight: 600 !important; color: var(--muted) !important; letter-spacing: .04em; margin-bottom: 6px !important; }
+#authOverlay input, #authOverlay select { min-height: 48px; border-radius: 12px !important; background: var(--panel2) !important; border: 1px solid var(--border) !important;
+  font-size: 15px !important; padding: 12px 14px !important; box-sizing: border-box; color: var(--text) !important; transition: border-color .15s, box-shadow .15s; }
+#authOverlay input:focus, #authOverlay select:focus { border-color: var(--buy) !important; box-shadow: 0 0 0 3px rgba(58,134,255,.18) !important; outline: none; }
+#btn-login, #btn-register, #btn-forgot { min-height: 50px; border-radius: 12px !important; border: 0 !important; color: #fff !important; font-size: 15px !important;
+  font-weight: 700 !important; letter-spacing: .02em !important; background: linear-gradient(180deg, #4b93ff 0%, #2667e8 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 24px -12px rgba(38,103,232,.7) !important; margin-bottom: 10px !important; }
+#btn-login:active, #btn-register:active, #btn-forgot:active { transform: scale(.99); }
+#btn-demo { min-height: 48px; border-radius: 12px !important; background: transparent !important; border: 1px solid var(--border2) !important;
+  color: var(--text) !important; font-size: 14px !important; font-weight: 600 !important; margin-bottom: 14px !important; }
+#go-forgot, #go-register, #go-login, #go-login-from-forgot { color: #7fb0ff !important; font-weight: 600; text-decoration: none !important; }
+html[data-theme="light"] #go-forgot, html[data-theme="light"] #go-register, html[data-theme="light"] #go-login, html[data-theme="light"] #go-login-from-forgot { color: var(--buy) !important; }
+#authOverlay [id^="err-"] { border-radius: 10px !important; font-size: 13px !important; padding: 10px 12px !important; }
+/* Güven satırı */
+#authOverlay > div::after { content: 'Güvenli, şifreli bağlantı (SSL)'; display: block; text-align: center; font-size: 12px; color: var(--faint);
+  padding: 0 24px 22px; margin-top: -8px; }
+@media (max-width:768px), (pointer:coarse) and (max-height:520px) {
+  #authOverlay { align-items: flex-start !important; padding: calc(24px + var(--safe-top, 0px)) 14px 24px; }
 }
 </style>
 </body>
